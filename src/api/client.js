@@ -1,7 +1,10 @@
 const TOKEN_KEY = 'codlix-token'
 
-// Empty in local dev (the Vite proxy forwards /api). Set VITE_API_URL to the backend origin in deployments.
-const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
+// Local dev uses the Vite proxy (relative /api). Deployments use VITE_API_URL, with the Render backend as the fallback
+// so a missing build variable cannot send requests to the static host.
+const DEPLOYED_API = 'https://codlix-backend.onrender.com'
+const isLocal = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname)
+const API_BASE = (import.meta.env.VITE_API_URL || (isLocal ? '' : DEPLOYED_API)).replace(/\/$/, '')
 
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY)

@@ -50,7 +50,7 @@ function Clients() {
   async function deleteClient(c) {
     if (!(await confirm({
       title: `Delete ${c.company}?`,
-      message: 'The client record will be removed and its lead will no longer be linked. Projects are kept.',
+      message: 'The client, all of its projects and their tasks will be removed, and its lead will no longer be linked. This cannot be undone.',
       confirmLabel: 'Delete',
       tone: 'danger',
     }))) return

@@ -4,6 +4,7 @@ import Badge from '../components/common/Badge.jsx'
 import Drawer from '../components/common/Drawer.jsx'
 import { statusTone } from '../components/common/statusTone.js'
 import { useAuth } from '../auth/AuthContext.jsx'
+import { useConfirm } from '../components/common/ConfirmProvider.jsx'
 import { PlusIcon } from '../components/icons/Icons.jsx'
 import '../components/common/PageHeader.css'
 import '../components/common/Button.css'
@@ -13,17 +14,23 @@ import '../components/common/Badge.css'
 import './SalesExecutives.css'
 
 const emptyForm = { name: '', email: '', phone: '', username: '', password: '' }
+const emptyEdit = { name: '', email: '', phone: '', password: '' }
 
 function initials(name) {
   return name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()
 }
 
 function SalesExecutives() {
-  const { executives, addExecutive, setExecutiveActive } = useAuth()
+  const { executives, addExecutive, setExecutiveActive, updateExecutive, deleteExecutive } = useAuth()
+  const confirm = useConfirm()
   const [addOpen, setAddOpen] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [editing, setEditing] = useState(null)
+  const [editForm, setEditForm] = useState(emptyEdit)
+  const [editError, setEditError] = useState('')
+  const [rowError, setRowError] = useState('')
 
   function set(key, value) {
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -49,7 +56,59 @@ function SalesExecutives() {
   }
 
   async function toggleActive(exec) {
-    await setExecutiveActive(exec.username, !exec.active)
+    setRowError('')
+    try {
+      await setExecutiveActive(exec.username, !exec.active)
+    } catch (err) {
+      setRowError(err.message)
+    }
+  }
+
+  function openEdit(exec) {
+    setEditing(exec)
+    setEditForm({ name: exec.name, email: exec.email ?? '', phone: exec.phone ?? '', password: '' })
+    setEditError('')
+  }
+
+  function setEdit(key, value) {
+    setEditForm((prev) => ({ ...prev, [key]: value }))
+    setEditError('')
+  }
+
+  async function submitEdit(e) {
+    e.preventDefault()
+    if (!editForm.name.trim()) {
+      setEditError('Name is required.')
+      return
+    }
+    if (editForm.password && editForm.password.length < 8) {
+      setEditError('Password must be at least 8 characters.')
+      return
+    }
+    setSaving(true)
+    try {
+      await updateExecutive(editing.username, editForm)
+      setEditing(null)
+    } catch (err) {
+      setEditError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function removeExecutive(exec) {
+    if (!(await confirm({
+      title: `Delete ${exec.name}?`,
+      message: 'Their login will be removed. This cannot be undone.',
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    }))) return
+    setRowError('')
+    try {
+      await deleteExecutive(exec.username)
+    } catch (err) {
+      setRowError(err.message)
+    }
   }
 
   return (
@@ -76,7 +135,7 @@ function SalesExecutives() {
                 <th>Username</th>
                 <th>Phone</th>
                 <th>Status</th>
-                <th>Action</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -99,13 +158,21 @@ function SalesExecutives() {
                     </Badge>
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      className={`btn btn--sm ${exec.active ? 'btn--ghost' : 'btn--primary'}`}
-                      onClick={() => toggleActive(exec)}
-                    >
-                      {exec.active ? 'Deactivate' : 'Activate'}
-                    </button>
+                    <div className="sales-executives__actions">
+                      <button type="button" className="btn btn--sm btn--ghost" onClick={() => openEdit(exec)}>
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn btn--sm ${exec.active ? 'btn--ghost' : 'btn--primary'}`}
+                        onClick={() => toggleActive(exec)}
+                      >
+                        {exec.active ? 'Deactivate' : 'Activate'}
+                      </button>
+                      <button type="button" className="btn btn--sm btn--ghost sales-executives__delete" onClick={() => removeExecutive(exec)}>
+                        Delete
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -114,8 +181,49 @@ function SalesExecutives() {
           {executives.length === 0 && (
             <div className="data-table__empty">No Sales Executive accounts yet.</div>
           )}
+          {rowError && <p className="field__error sales-executives__row-error">{rowError}</p>}
         </div>
       </div>
+
+      <Drawer
+        open={!!editing}
+        onClose={() => setEditing(null)}
+        title={editing ? `Edit ${editing.name}` : 'Edit'}
+        footer={
+          <>
+            <button className="btn btn--ghost btn--block" onClick={() => setEditing(null)}>Cancel</button>
+            <button type="submit" form="edit-executive-form" className="btn btn--primary btn--block" disabled={saving}>
+              {saving ? 'Saving…' : 'Save Changes'}
+            </button>
+          </>
+        }
+      >
+        <form id="edit-executive-form" onSubmit={submitEdit} noValidate>
+          <div className="field">
+            <label>Full Name</label>
+            <input value={editForm.name} onChange={(e) => setEdit('name', e.target.value)} />
+          </div>
+          <div className="field">
+            <label>Email</label>
+            <input type="email" value={editForm.email} onChange={(e) => setEdit('email', e.target.value)} />
+          </div>
+          <div className="field">
+            <label>Phone</label>
+            <input value={editForm.phone} onChange={(e) => setEdit('phone', e.target.value)} />
+          </div>
+          <div className="field">
+            <label>New Password</label>
+            <input
+              type="password"
+              value={editForm.password}
+              onChange={(e) => setEdit('password', e.target.value)}
+              placeholder="Leave empty to keep the current password"
+            />
+          </div>
+          <p className="sales-executives__hint">Username cannot be changed.</p>
+          {editError && <span className="field__error">{editError}</span>}
+        </form>
+      </Drawer>
 
       <Drawer
         open={addOpen}

@@ -60,9 +60,20 @@ export function AuthProvider({ children }) {
     await loadExecutives()
   }
 
+  async function updateExecutive(username, patch) {
+    const updated = await api(`/executives/${encodeURIComponent(username)}`, { method: 'PATCH', body: patch })
+    await loadExecutives()
+    return updated
+  }
+
+  async function deleteExecutive(username) {
+    await api(`/executives/${encodeURIComponent(username)}`, { method: 'DELETE' })
+    await loadExecutives()
+  }
+
   return (
     <AuthContext.Provider
-      value={{ user, authLoading, login, logout, executives, addExecutive, setExecutiveActive }}
+      value={{ user, authLoading, login, logout, executives, addExecutive, setExecutiveActive, updateExecutive, deleteExecutive }}
     >
       {children}
     </AuthContext.Provider>

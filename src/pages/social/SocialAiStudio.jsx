@@ -22,8 +22,8 @@ function formatDate(value) {
   return value ? new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—'
 }
 
-/** Runs an AI request and tracks loading and error state for one panel. */
-function useAiRequest() {
+/** Runs an AI request and tracks loading and error state for one panel. `onDone` runs after each call (e.g. to refresh token usage). */
+function useAiRequest(onDone) {
   const [state, setState] = useState({ loading: false, error: '', result: null })
 
   async function run(fn) {
@@ -32,6 +32,8 @@ function useAiRequest() {
       setState({ loading: false, error: '', result: await fn() })
     } catch (err) {
       setState({ loading: false, error: err instanceof ApiError ? err.message : 'Something went wrong.', result: null })
+    } finally {
+      onDone?.()
     }
   }
 
@@ -59,8 +61,8 @@ function ErrorText({ children }) {
 }
 
 /* ---------------- 1. Strategy maker ---------------- */
-function StrategyMaker() {
-  const request = useAiRequest()
+function StrategyMaker({ onUsed }) {
+  const request = useAiRequest(onUsed)
   const [form, setForm] = useState({ goal: '', audience: '', tone: '', months: 1 })
   const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }))
   const plan = request.result
@@ -164,8 +166,8 @@ function StrategyMaker() {
 }
 
 /* ---------------- 2. AI recommendations ---------------- */
-function Recommendations() {
-  const request = useAiRequest()
+function Recommendations({ onUsed }) {
+  const request = useAiRequest(onUsed)
   const items = request.result?.recommendations ?? []
 
   return (
@@ -193,9 +195,9 @@ function Recommendations() {
 }
 
 /* ---------------- 3. Engagement coach (per post) ---------------- */
-function EngagementCoach() {
+function EngagementCoach({ onUsed }) {
   const posts = useApi('/social/media?limit=50')
-  const request = useAiRequest()
+  const request = useAiRequest(onUsed)
   const [mediaId, setMediaId] = useState('')
   const result = request.result
   const list = posts.data ?? []
@@ -263,8 +265,8 @@ function ResultList({ title, items }) {
 }
 
 /* ---------------- 4. Captions & hashtags ---------------- */
-function CaptionWriter() {
-  const request = useAiRequest()
+function CaptionWriter({ onUsed }) {
+  const request = useAiRequest(onUsed)
   const [form, setForm] = useState({ topic: '', format: 'Single Image', tone: 'friendly', count: 3 })
   const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }))
   const captions = request.result?.captions ?? []
@@ -376,21 +378,57 @@ function InsightPanels({ mode }) {
   )
 }
 
+/* ---------------- Token usage and remaining budget ---------------- */
+function UsageCard({ usage }) {
+  if (usage.loading && !usage.data) return null
+  if (usage.error || !usage.data) return null
+  const u = usage.data
+  return (
+    <section className="ai-usage">
+      <div className="ai-usage__head">
+        <div>
+          <h3>AI tokens this month</h3>
+          <p>{u.usedThisMonth.toLocaleString()} used of {u.monthlyBudget.toLocaleString()} · resets {formatDate(u.resetsOn)}</p>
+        </div>
+        <div className="ai-usage__remaining">
+          <strong>{u.remaining.toLocaleString()}</strong>
+          <span>tokens remaining</span>
+        </div>
+      </div>
+      <div className="ai-usage__bar" aria-label={`${u.percentUsed}% used`}>
+        <div style={{ width: `${Math.min(u.percentUsed, 100)}%` }} />
+      </div>
+      {u.byFeature.length > 0 && (
+        <div className="ai-usage__features">
+          {u.byFeature.map((f) => (
+            <span key={f.feature}>
+              {f.feature}: {f.tokens.toLocaleString()} tokens · {f.calls} call{f.calls === 1 ? '' : 's'}
+            </span>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
 function SocialAiStudio() {
   const [tab, setTab] = useState('strategy')
   const status = useApi('/social/ai/status')
+  const usage = useApi('/social/ai/usage')
   const aiReady = status.data?.configured
+  const onUsed = usage.reload
 
   return (
     <div className="social-page__section ai-studio">
       {status.data && !aiReady && (
         <p className="ai-panel__error">The AI assistant is not configured on the server yet. Ask an admin to set OPENAI_API_KEY.</p>
       )}
+      <UsageCard usage={usage} />
       <Tabs tabs={tabs} active={tab} onChange={setTab} />
-      {tab === 'strategy' && <StrategyMaker />}
-      {tab === 'recommendations' && <Recommendations />}
-      {tab === 'engagement' && <EngagementCoach />}
-      {tab === 'captions' && <CaptionWriter />}
+      {tab === 'strategy' && <StrategyMaker onUsed={onUsed} />}
+      {tab === 'recommendations' && <Recommendations onUsed={onUsed} />}
+      {tab === 'engagement' && <EngagementCoach onUsed={onUsed} />}
+      {tab === 'captions' && <CaptionWriter onUsed={onUsed} />}
       {tab === 'times' && <InsightPanels mode="times" />}
       {tab === 'formats' && <InsightPanels mode="formats" />}
     </div>

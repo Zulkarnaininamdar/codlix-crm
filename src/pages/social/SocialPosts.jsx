@@ -26,6 +26,11 @@ function SocialPosts() {
         comments: m.comments,
         postedAt: m.timestamp,
         permalink: m.permalink,
+        image: m.mediaType === 'VIDEO' ? m.thumbnailUrl : m.mediaUrl || m.thumbnailUrl,
+        slides: (m.children ?? []).map((c) => ({
+          id: c.id,
+          image: c.mediaType === 'VIDEO' ? c.thumbnailUrl : c.mediaUrl || c.thumbnailUrl,
+        })),
         accent: `accent-${(index % ACCENTS) + 1}`,
       })),
     [data]
@@ -48,8 +53,17 @@ function SocialPosts() {
       <Modal open={!!selectedPost} onClose={() => setSelectedPost(null)} title="Post Details" width="520px">
         {selectedPost && (
           <div className="post-detail">
-            <div className={`post-detail__thumb post-card__thumb--${selectedPost.accent}`}>
-              <span className="post-card__type">{typeLabels[selectedPost.type]}</span>
+            <div className="post-detail__gallery">
+              {(selectedPost.slides.length ? selectedPost.slides : [{ id: 'main', image: selectedPost.image }])
+                .filter((slide) => slide.image)
+                .map((slide, i) => (
+                  <img key={slide.id ?? i} src={slide.image} alt="" loading="lazy" />
+                ))}
+              {!selectedPost.image && !selectedPost.slides.length && (
+                <div className={`post-detail__thumb post-card__thumb--${selectedPost.accent}`}>
+                  <span className="post-card__type">{typeLabels[selectedPost.type]}</span>
+                </div>
+              )}
             </div>
             <p className="post-detail__caption">{selectedPost.caption}</p>
             <div className="post-detail__stats">

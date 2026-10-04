@@ -12,10 +12,15 @@ function formatDate(value) {
 }
 
 function PostCard({ post, onClick }) {
+  const hasImage = Boolean(post.image)
   return (
     <button type="button" className="post-card" onClick={onClick}>
-      <div className={`post-card__thumb post-card__thumb--${post.accent}`}>
+      <div
+        className={`post-card__thumb post-card__thumb--${post.accent}${hasImage ? ' has-image' : ''}`}
+        style={hasImage ? { backgroundImage: `url(${post.image})` } : undefined}
+      >
         <span className="post-card__type">{typeLabels[post.type]}</span>
+        {post.slides?.length > 1 && <span className="post-card__slides">{post.slides.length} slides</span>}
       </div>
 
       <div className="post-card__body">

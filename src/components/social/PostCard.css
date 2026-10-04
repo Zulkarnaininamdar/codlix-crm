@@ -82,3 +82,19 @@
 .post-card__date {
   margin-left: auto;
 }
+
+.post-card__thumb.has-image {
+  background-size: cover;
+  background-position: center;
+  position: relative;
+}
+
+.post-card__slides {
+  margin-left: auto;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+}

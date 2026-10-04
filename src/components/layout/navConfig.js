@@ -40,6 +40,7 @@ export const socialManagerNavConfig = [
       { label: 'Posts', path: '/marketing/social/posts', icon: InstagramIcon },
       { label: 'Content Planner', path: '/marketing/social/planner', icon: NoteIcon },
       { label: 'Calendar', path: '/marketing/social/calendar', icon: CalendarIcon },
+      { label: 'AI Studio', path: '/marketing/social/ai', icon: AnalyticsIcon },
     ],
   },
 ]

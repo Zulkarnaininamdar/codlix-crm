@@ -7,12 +7,16 @@ const isLocal = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].incl
 const API_BASE = (import.meta.env.VITE_API_URL || (isLocal ? '' : DEPLOYED_API)).replace(/\/$/, '')
 
 export function getToken() {
-  return localStorage.getItem(TOKEN_KEY)
+  return localStorage.getItem(TOKEN_KEY) ?? sessionStorage.getItem(TOKEN_KEY)
 }
 
-export function setToken(token) {
-  if (token) localStorage.setItem(TOKEN_KEY, token)
-  else localStorage.removeItem(TOKEN_KEY)
+// remember: true keeps the login across browser restarts (localStorage);
+// false keeps it only for this browser tab (sessionStorage).
+export function setToken(token, { remember = true } = {}) {
+  localStorage.removeItem(TOKEN_KEY)
+  sessionStorage.removeItem(TOKEN_KEY)
+  if (!token) return
+  ;(remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token)
 }
 
 export class ApiError extends Error {

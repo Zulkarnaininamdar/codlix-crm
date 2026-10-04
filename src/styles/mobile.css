@@ -85,9 +85,23 @@ body {
   }
 
   /* ---------------- Stat tiles: two per row ---------------- */
-  [class*='-stats']:not([class*='__']) {
-    grid-template-columns: repeat(2, 1fr) !important;
+  /* KPI cards sit in one row that swipes sideways, with the next card peeking in. */
+  [class*='-stats']:not([class*='__']),
+  .dashboard__kpis {
+    display: flex !important;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
     gap: 0.65rem !important;
+    padding-bottom: 0.2rem;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  [class*='-stats']:not([class*='__']) > *,
+  .dashboard__kpis > * {
+    flex: 0 0 62% !important;
+    scroll-snap-align: start;
+    min-width: 0;
   }
 
   [class*='-stat']:not([class*='__']):not([class*='stats']) {

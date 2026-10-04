@@ -32,10 +32,10 @@ export function AuthProvider({ children }) {
     else setExecutives([])
   }, [user, loadExecutives])
 
-  async function login(username, password) {
+  async function login(username, password, remember = false) {
     try {
       const data = await api('/auth/login', { method: 'POST', body: { username, password } })
-      setToken(data.token)
+      setToken(data.token, { remember })
       setUser(data.user)
       return { ok: true, user: data.user }
     } catch (err) {

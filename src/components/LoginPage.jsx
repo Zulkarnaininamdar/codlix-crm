@@ -36,7 +36,7 @@ function LoginPage() {
     if (Object.keys(nextErrors).length > 0) return
 
     setLoading(true)
-    const result = await login(username.trim(), password)
+    const result = await login(username.trim(), password, remember)
     setLoading(false)
     if (!result.ok) {
       setErrors({ form: result.error })

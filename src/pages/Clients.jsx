@@ -5,6 +5,7 @@ import Badge from '../components/common/Badge.jsx'
 import KpiCard from '../components/dashboard/KpiCard.jsx'
 import { statusTone } from '../components/common/statusTone.js'
 import { useCrm } from '../hooks/useCrm.js'
+import { useConfirm } from '../components/common/ConfirmProvider.jsx'
 import { SearchIcon, CustomersIcon, CheckCircleIcon, ProjectsIcon, CalendarIcon } from '../components/icons/Icons.jsx'
 import '../components/common/PageHeader.css'
 import '../components/common/DataTable.css'
@@ -21,9 +22,11 @@ function isThisMonth(dateStr) {
 }
 
 function Clients() {
-  const { items: clients } = useCrm('clients')
+  const { items: clients, remove: removeClient } = useCrm('clients')
+  const confirm = useConfirm()
   const { items: projects } = useCrm('projects')
   const [search, setSearch] = useState('')
+  const [error, setError] = useState('')
 
   // Project counts come from the live project list, so they stay correct when projects are added or edited.
   const projectCounts = useMemo(() => {
@@ -43,6 +46,20 @@ function Clients() {
     }),
     [clients, projectCounts]
   )
+
+  async function deleteClient(c) {
+    if (!(await confirm({
+      title: `Delete ${c.company}?`,
+      message: 'The client record will be removed and its lead will no longer be linked. Projects are kept.',
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    }))) return
+    try {
+      await removeClient(c.id)
+    } catch (err) {
+      setError(err.message || 'Could not delete the client.')
+    }
+  }
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -105,11 +122,19 @@ function Clients() {
                   <td className="data-table__muted">{projectCounts[c.company] ?? 0}</td>
                   <td className="data-table__strong">{c.revenue}</td>
                   <td><Badge tone={statusTone(c.status)}>{c.status}</Badge></td>
-                  <td><Link to={`/clients/${c.id}`} className="data-table__link">View</Link></td>
+                  <td>
+                    <div className="clients-row-actions">
+                      <Link to={`/clients/${c.id}`} className="data-table__link">View</Link>
+                      <button type="button" className="data-table__link clients-row-actions__delete" onClick={() => deleteClient(c)}>
+                        Delete
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {error && <p className="field__error clients-error">{error}</p>}
           {filtered.length === 0 && (
             <div className="data-table__empty">No clients match your search.</div>
           )}

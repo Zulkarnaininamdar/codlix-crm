@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import Tabs from '../components/common/Tabs.jsx'
 import Badge from '../components/common/Badge.jsx'
 import Drawer from '../components/common/Drawer.jsx'
 import { statusTone } from '../components/common/statusTone.js'
 import { useCrm } from '../hooks/useCrm.js'
+import { useConfirm } from '../components/common/ConfirmProvider.jsx'
 import { useLeads } from '../context/LeadsContext.jsx'
 import {
   ArrowLeftIcon,
@@ -70,7 +71,9 @@ function initials(name) {
 function ClientDetails() {
   const { id } = useParams()
   const { employees } = useLeads()
-  const { items: clients, update: updateClient } = useCrm('clients')
+  const { items: clients, update: updateClient, remove: removeClient } = useCrm('clients')
+  const navigate = useNavigate()
+  const confirm = useConfirm()
   const { items: companies } = useCrm('companies')
   const { items: projects, create: createProject, update: updateProject } = useCrm('projects')
   const { items: proposals } = useCrm('proposals')
@@ -106,6 +109,21 @@ function ClientDetails() {
     setClientForm(Object.fromEntries(CLIENT_FIELDS.map((f) => [f.key, client[f.key] ?? ''])))
     setFormError('')
     setClientDrawerOpen(true)
+  }
+
+  async function deleteClient(c) {
+    if (!(await confirm({
+      title: `Delete ${c.company}?`,
+      message: 'The client record will be removed and its lead will no longer be linked. Projects are kept.',
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    }))) return
+    try {
+      await removeClient(c.id)
+      navigate('/clients')
+    } catch (err) {
+      setActionError(err.message || 'Could not delete the client.')
+    }
   }
 
   async function saveClient(e) {
@@ -229,6 +247,9 @@ function ClientDetails() {
           <div className="company-details__action-row">
             <button type="button" className="btn btn--primary btn--sm" onClick={openEditClient}>
               Edit Client
+            </button>
+            <button type="button" className="btn btn--ghost btn--sm client-delete-btn" onClick={() => deleteClient(client)}>
+              Delete Client
             </button>
             {primaryContact && (
               <>

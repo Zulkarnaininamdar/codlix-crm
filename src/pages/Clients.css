@@ -69,3 +69,17 @@
     max-width: none;
   }
 }
+
+.clients-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.clients-row-actions__delete {
+  color: #dc2626;
+}
+
+.clients-error {
+  padding: 0.75rem 1.25rem;
+}

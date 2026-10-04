@@ -15,7 +15,7 @@ import {
   LeadsIcon,
   ContactsIcon,
   FollowupsIcon,
-  MeetingsIcon,
+  TrendUpIcon,
   ProposalsIcon,
   SalesIcon,
   ChevronDownIcon,
@@ -35,18 +35,19 @@ function Dashboard() {
   const { user } = useAuth()
   const isManager = user?.role === 'sales-manager'
   const [convertTarget, setConvertTarget] = useState(null)
-  const { items: meetings } = useCrm('meetings')
   const { items: proposals } = useCrm('proposals')
 
   const statusCounts = useMemo(() => countBy(leads, (l) => l.status), [leads])
   const sourceCounts = useMemo(() => countBy(leads, (l) => l.source), [leads])
   const count = (status) => statusCounts[status] ?? 0
+  // Share of all leads that have been won.
+  const conversionRate = leads.length ? Math.round((count('Won') / leads.length) * 100) : 0
 
   const kpis = [
     { label: 'Total Leads', value: leads.length, icon: LeadsIcon, accent: '#2a78d6' },
     { label: 'New Leads', value: count('New'), icon: ContactsIcon, accent: '#eb6834' },
     { label: 'Qualified', value: count('Qualified'), icon: FollowupsIcon, accent: '#1baf7a' },
-    { label: 'Meetings', value: meetings.length, icon: MeetingsIcon, accent: '#eda100' },
+    { label: 'Conversion Rate', value: `${conversionRate}%`, icon: TrendUpIcon, accent: '#7a6bf0' },
     { label: 'Proposals', value: proposals.length, icon: ProposalsIcon, accent: '#e87ba4' },
     { label: 'Won Deals', value: count('Won'), icon: SalesIcon, accent: '#008300' },
   ]

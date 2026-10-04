@@ -6,6 +6,7 @@ import KpiCard from '../components/dashboard/KpiCard.jsx'
 import { statusTone } from '../components/common/statusTone.js'
 import { useCrm } from '../hooks/useCrm.js'
 import { useLeads } from '../context/LeadsContext.jsx'
+import { useAuth } from '../auth/AuthContext.jsx'
 import { useConfirm } from '../components/common/ConfirmProvider.jsx'
 import Drawer from '../components/common/Drawer.jsx'
 import { SearchIcon, ProjectsIcon, TrendUpIcon, CheckCircleIcon, FlagIcon, PlusIcon } from '../components/icons/Icons.jsx'
@@ -20,6 +21,8 @@ function Projects() {
   const { items: projects, update: updateProject, remove: removeProject } = useCrm('projects')
   const { items: companies } = useCrm('companies')
   const { employees } = useLeads()
+  const { user } = useAuth()
+  const isManager = user?.role === 'sales-manager'
   const confirm = useConfirm()
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState(null)
@@ -163,12 +166,14 @@ function Projects() {
                   </td>
                   <td><Badge tone={statusTone(p.status)}>{p.status}</Badge></td>
                   <td>
-                    <div className="projects-row-actions">
-                      <button type="button" className="data-table__link" onClick={() => openEdit(p)}>Edit</button>
-                      <button type="button" className="data-table__link projects-row-actions__delete" onClick={() => deleteProject(p)}>
-                        Delete
-                      </button>
-                    </div>
+                    {isManager && (
+                      <div className="projects-row-actions">
+                        <button type="button" className="data-table__link" onClick={() => openEdit(p)}>Edit</button>
+                        <button type="button" className="data-table__link projects-row-actions__delete" onClick={() => deleteProject(p)}>
+                          Delete
+                        </button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}

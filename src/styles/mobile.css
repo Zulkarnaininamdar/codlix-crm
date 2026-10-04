@@ -1,0 +1,237 @@
+/*
+ * Mobile overrides. Imported last in main.jsx so it wins over page styles.
+ * Breakpoints: tablet and phone up to 768px, small phones up to 480px.
+ */
+
+/* Form controls at 16px stop iOS from zooming in when a field is focused. */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+@media (max-width: 768px) {
+  /* ---------------- Shell ---------------- */
+  .app-layout__content {
+    padding: 1rem 0.9rem 2rem;
+  }
+
+  .drawer {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .drawer__body {
+    padding: 1rem;
+  }
+
+  .modal {
+    max-width: calc(100vw - 1.5rem) !important;
+  }
+
+  /* Tap targets: at least 40px tall. */
+  .btn {
+    min-height: 40px;
+  }
+
+  .btn--sm {
+    min-height: 36px;
+  }
+
+  /* ---------------- Page header ---------------- */
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.9rem;
+    margin-bottom: 1rem;
+  }
+
+  .page-header h1 {
+    font-size: 1.25rem;
+  }
+
+  .page-header__actions {
+    width: 100%;
+  }
+
+  .page-header__actions > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  /* ---------------- Tabs: swipe sideways instead of wrapping ---------------- */
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tabs__item {
+    white-space: nowrap;
+    flex: none;
+  }
+
+  /* ---------------- Stat tiles: two per row ---------------- */
+  [class*='-stats']:not([class*='__']) {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 0.65rem !important;
+  }
+
+  [class*='-stat']:not([class*='__']):not([class*='stats']) {
+    padding: 0.75rem !important;
+    min-width: 0;
+  }
+
+  /* ---------------- Two-column layouts become one column ---------------- */
+  .info-grid,
+  .form-grid,
+  .profile-grid,
+  .company-details__body,
+  .lead-details__body,
+  .proposal-details__body,
+  .lead-new__layout,
+  .proposal-new__layout,
+  .lead-new__form,
+  .project-new__layout {
+    grid-template-columns: 1fr !important;
+  }
+
+  .info-tiles {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 0.6rem !important;
+  }
+
+  .company-details__rail,
+  .lead-details__rail,
+  .lead-new__side,
+  .lead-preview-card {
+    position: static !important;
+  }
+
+  .company-details__header,
+  .lead-details__header,
+  .proposal-details__header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .company-details__heading {
+    flex-direction: row;
+  }
+
+  .company-details__card,
+  .lead-details__card,
+  .proposal-details__card,
+  .profile-card {
+    padding: 1.1rem !important;
+  }
+
+  .company-details__action-row,
+  .lead-details__action-row {
+    flex-wrap: wrap;
+  }
+
+  /* ---------------- Tables: scroll sideways, keep the name column visible ---------------- */
+  .data-table-wrap__scroll {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .data-table {
+    min-width: 620px;
+  }
+
+  .data-table thead th,
+  .data-table tbody td {
+    padding: 0.65rem 0.8rem;
+  }
+
+  .data-table thead th:first-child,
+  .data-table tbody td:first-child {
+    position: sticky;
+    left: 0;
+    background: #fff;
+    z-index: 1;
+    box-shadow: 1px 0 0 #ececef;
+  }
+
+  .data-table tbody tr:hover td:first-child {
+    background: #fafafa;
+  }
+
+  /* ---------------- Toolbars: stack search and filters full width ---------------- */
+  .data-table-wrap__toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6rem;
+    padding: 0.9rem;
+  }
+
+  .data-table-wrap__toolbar-title {
+    margin-right: 0;
+  }
+
+  .data-table-wrap__toolbar > *,
+  .data-table-wrap__toolbar select,
+  .data-table-wrap__toolbar .btn {
+    width: 100%;
+    max-width: none !important;
+  }
+
+  .data-table__bulk-bar {
+    flex-wrap: wrap;
+    padding: 0.7rem 0.9rem;
+  }
+
+  .data-table__foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* ---------------- Mark-up that was desktop-only ---------------- */
+  .data-table__actions {
+    flex-wrap: wrap;
+  }
+
+  .timeline__text {
+    font-size: 0.85rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-layout__content {
+    padding: 0.8rem 0.7rem 1.5rem;
+  }
+
+  .info-tiles {
+    grid-template-columns: 1fr !important;
+  }
+
+  .page-header h1 {
+    font-size: 1.15rem;
+  }
+
+  .page-header p {
+    font-size: 0.8rem;
+  }
+
+  [class*='-stat']:not([class*='__']):not([class*='stats']) {
+    padding: 0.65rem !important;
+  }
+
+  [class*='-stat__value'] {
+    font-size: 1.05rem;
+  }
+}

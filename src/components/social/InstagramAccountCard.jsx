@@ -11,7 +11,7 @@ function formatSynced(iso) {
   return `Last synced ${new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
 }
 
-function InstagramAccountCard({ account, onSync, onDisconnect, syncing }) {
+function InstagramAccountCard({ account, onSync, onDisconnect, onConnectAnother, syncing }) {
   return (
     <div className="ig-account-card">
       {account.profilePictureUrl ? (
@@ -50,6 +50,9 @@ function InstagramAccountCard({ account, onSync, onDisconnect, syncing }) {
       <div className="ig-account-card__actions">
         <button type="button" className="btn btn--secondary btn--sm" onClick={onSync} disabled={syncing}>
           {syncing ? 'Syncing…' : 'Sync now'}
+        </button>
+        <button type="button" className="btn btn--secondary btn--sm" onClick={onConnectAnother}>
+          Connect another account
         </button>
         <button type="button" className="btn btn--ghost btn--sm" onClick={onDisconnect}>
           Disconnect

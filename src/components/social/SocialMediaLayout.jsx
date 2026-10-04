@@ -118,7 +118,7 @@ function SocialMediaLayout() {
       ) : connected ? (
         <>
           {actionError && <p className="field__error">{actionError}</p>}
-          <InstagramAccountCard account={status.data.account} onSync={sync} onDisconnect={disconnect} syncing={syncing} />
+          <InstagramAccountCard account={status.data.account} onSync={sync} onDisconnect={disconnect} onConnectAnother={connect} syncing={syncing} />
           <Outlet />
         </>
       ) : (

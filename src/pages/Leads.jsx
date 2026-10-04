@@ -65,6 +65,7 @@ function compareBy(key) {
 
 function Leads() {
   const { user } = useAuth()
+  const isManager = user?.role === 'sales-manager'
   const { leads: rows, employees, updateLead, removeLeads } = useLeads()
   const employeeName = (id) => employees.find((e) => e.id === id)?.name ?? id
   const [search, setSearch] = useState('')
@@ -218,9 +219,11 @@ function Leads() {
               <button className="btn btn--sm btn--ghost" onClick={() => setSelected(new Set())}>
                 Clear
               </button>
-              <button className="btn btn--sm btn--dark" onClick={deleteSelected}>
-                Delete
-              </button>
+              {isManager && (
+                <button className="btn btn--sm btn--dark" onClick={deleteSelected}>
+                  Delete
+                </button>
+              )}
             </div>
           </div>
         )}

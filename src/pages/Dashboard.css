@@ -41,3 +41,67 @@
     grid-template-columns: 1fr;
   }
 }
+
+.dashboard__website-empty {
+  margin: 0;
+  padding: 1rem 0;
+  font-size: 0.86rem;
+  color: #8a8a92;
+}
+
+.dashboard__website-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard__website-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid #f1f1f2;
+}
+
+.dashboard__website-list li:last-child {
+  border-bottom: none;
+}
+
+.dashboard__website-type {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(100, 72, 244, 0.1);
+  color: var(--primary);
+  flex: none;
+}
+
+.dashboard__website-type--audit {
+  background: rgba(100, 72, 244, 0.22);
+  color: var(--primary-dark);
+}
+
+.dashboard__website-type--contact {
+  background: rgba(100, 72, 244, 0.08);
+  color: #7a6bf0;
+}
+
+.dashboard__website-name {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #121214;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard__website-phone {
+  font-size: 0.82rem;
+  color: #8a8a92;
+  flex: none;
+}

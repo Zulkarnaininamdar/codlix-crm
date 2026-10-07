@@ -5,6 +5,7 @@ import {
   MeetingsIcon,
   ProposalsIcon,
   ProjectsIcon,
+  GlobeIcon,
   ClientsIcon,
   EmployeesIcon,
   SocialIcon,
@@ -21,6 +22,7 @@ export const navConfig = [
   { type: 'link', label: 'Meetings', path: '/meetings', icon: MeetingsIcon },
   { type: 'link', label: 'Proposals', path: '/proposals', icon: ProposalsIcon },
   { type: 'link', label: 'Projects', path: '/projects', icon: ProjectsIcon },
+  { type: 'link', label: 'Website Leads', path: '/website-leads', icon: GlobeIcon },
 ]
 
 // Clients are managed by sales managers only.

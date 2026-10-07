@@ -16,6 +16,7 @@ import Contacts from './pages/Contacts.jsx'
 import Proposals from './pages/Proposals.jsx'
 import ProposalNew from './pages/ProposalNew.jsx'
 import ProposalDetails from './pages/ProposalDetails.jsx'
+import WebsiteLeads from './pages/WebsiteLeads.jsx'
 import Clients from './pages/Clients.jsx'
 import ClientDetails from './pages/ClientDetails.jsx'
 import Projects from './pages/Projects.jsx'
@@ -64,6 +65,7 @@ function App() {
             <Route path="/proposals/new" element={<ProposalNew />} />
             <Route path="/proposals/:id" element={<ProposalDetails />} />
 
+            <Route path="/website-leads" element={<WebsiteLeads />} />
             <Route path="/clients" element={<Clients />} />
             <Route path="/clients/:id" element={<ClientDetails />} />
 

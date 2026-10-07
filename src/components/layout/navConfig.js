@@ -21,12 +21,12 @@ export const navConfig = [
   { type: 'link', label: 'Follow-ups', path: '/follow-ups', icon: FollowupsIcon },
   { type: 'link', label: 'Meetings', path: '/meetings', icon: MeetingsIcon },
   { type: 'link', label: 'Proposals', path: '/proposals', icon: ProposalsIcon },
-  { type: 'link', label: 'Projects', path: '/projects', icon: ProjectsIcon },
 ]
 
-// Clients and website enquiries are managed by sales managers only.
+// Projects, clients and website enquiries are managed by sales managers only.
 export const salesManagerNavConfig = [
   ...navConfig,
+  { type: 'link', label: 'Projects', path: '/projects', icon: ProjectsIcon },
   { type: 'link', label: 'Website Leads', path: '/website-leads', icon: GlobeIcon },
   { type: 'link', label: 'Clients', path: '/clients', icon: ClientsIcon },
   { type: 'link', label: 'Team', path: '/team/sales-executives', icon: EmployeesIcon },

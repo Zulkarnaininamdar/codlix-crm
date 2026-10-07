@@ -35,6 +35,10 @@ import SocialCalendar from './pages/social/SocialCalendar.jsx'
 import SocialAiStudio from './pages/social/SocialAiStudio.jsx'
 import Placeholder from './pages/Placeholder.jsx'
 import Profile from './pages/Profile.jsx'
+import InsightsAnalytics from './pages/insights/InsightsAnalytics.jsx'
+import InsightsSEO from './pages/insights/InsightsSEO.jsx'
+import InsightsPerformance from './pages/insights/InsightsPerformance.jsx'
+import InsightsIntegrations from './pages/insights/InsightsIntegrations.jsx'
 import './App.css'
 
 function App() {
@@ -79,6 +83,11 @@ function App() {
             <Route path="/employees/:id" element={<EmployeeDetails />} />
 
             <Route path="/team/sales-executives" element={<SalesExecutives />} />
+
+            <Route path="/insights/analytics" element={<InsightsAnalytics />} />
+            <Route path="/insights/seo" element={<InsightsSEO />} />
+            <Route path="/insights/performance" element={<InsightsPerformance />} />
+            <Route path="/insights/integrations" element={<InsightsIntegrations />} />
 
             <Route path="/reports" element={<Reports />} />
 

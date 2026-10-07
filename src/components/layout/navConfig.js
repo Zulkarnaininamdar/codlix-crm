@@ -13,6 +13,9 @@ import {
   InstagramIcon,
   NoteIcon,
   CalendarIcon,
+  SearchIcon,
+  TrendUpIcon,
+  SettingsIcon,
 } from '../icons/Icons.jsx'
 
 export const navConfig = [
@@ -29,6 +32,17 @@ export const salesManagerNavConfig = [
   { type: 'link', label: 'Projects', path: '/projects', icon: ProjectsIcon },
   { type: 'link', label: 'Website Leads', path: '/website-leads', icon: GlobeIcon },
   { type: 'link', label: 'Clients', path: '/clients', icon: ClientsIcon },
+  {
+    type: 'group',
+    label: 'Website Insights',
+    icon: AnalyticsIcon,
+    children: [
+      { label: 'Analytics', path: '/insights/analytics', icon: AnalyticsIcon },
+      { label: 'SEO', path: '/insights/seo', icon: SearchIcon },
+      { label: 'Performance', path: '/insights/performance', icon: TrendUpIcon },
+      { label: 'Integrations', path: '/insights/integrations', icon: SettingsIcon },
+    ],
+  },
   { type: 'link', label: 'Team', path: '/team/sales-executives', icon: EmployeesIcon },
 ]
 

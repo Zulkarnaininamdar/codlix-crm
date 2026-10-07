@@ -44,7 +44,7 @@ function Dashboard() {
   const isManager = user?.role === 'sales-manager'
   const [convertTarget, setConvertTarget] = useState(null)
   const { items: proposals } = useCrm('proposals')
-  const website = useApi('/website/submissions')
+  const website = useApi('/website/submissions', { enabled: isManager })
   const recentWebsite = (website.data ?? []).slice(0, 5)
 
   const statusCounts = useMemo(() => countBy(leads, (l) => l.status), [leads])
@@ -103,33 +103,35 @@ function Dashboard() {
           <RecentLeadsTable leads={leads} onConvert={isManager ? setConvertTarget : undefined} />
         </ChartCard>
 
-        <ChartCard
-          title="Website Enquiries"
-          subtitle="Get a Quote, Contact Us and Free Audit from codlixtech.in"
-          actions={(
-            <Link to="/website-leads" className="chart-card__select">
-              View all
-            </Link>
-          )}
-        >
-          {website.loading && !website.data ? (
-            <p className="dashboard__website-empty">Loading…</p>
-          ) : recentWebsite.length === 0 ? (
-            <p className="dashboard__website-empty">No website submissions yet.</p>
-          ) : (
-            <ul className="dashboard__website-list">
-              {recentWebsite.map((s) => (
-                <li key={s.id}>
-                  <span className={`dashboard__website-type dashboard__website-type--${s.type}`}>
-                    {WEBSITE_TYPE_LABELS[s.type]}
-                  </span>
-                  <span className="dashboard__website-name">{websiteName(s)}</span>
-                  <span className="dashboard__website-phone">{s.phone}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </ChartCard>
+        {isManager && (
+          <ChartCard
+            title="Website Enquiries"
+            subtitle="Get a Quote, Contact Us and Free Audit from codlixtech.in"
+            actions={(
+              <Link to="/website-leads" className="chart-card__select">
+                View all
+              </Link>
+            )}
+          >
+            {website.loading && !website.data ? (
+              <p className="dashboard__website-empty">Loading…</p>
+            ) : recentWebsite.length === 0 ? (
+              <p className="dashboard__website-empty">No website submissions yet.</p>
+            ) : (
+              <ul className="dashboard__website-list">
+                {recentWebsite.map((s) => (
+                  <li key={s.id}>
+                    <span className={`dashboard__website-type dashboard__website-type--${s.type}`}>
+                      {WEBSITE_TYPE_LABELS[s.type]}
+                    </span>
+                    <span className="dashboard__website-name">{websiteName(s)}</span>
+                    <span className="dashboard__website-phone">{s.phone}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ChartCard>
+        )}
       </div>
       {convertTarget && (
         <ConvertToClientDrawer

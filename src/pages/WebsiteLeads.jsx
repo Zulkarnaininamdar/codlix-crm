@@ -4,7 +4,8 @@ import Modal from '../components/common/Modal.jsx'
 import PageHeader from '../components/common/PageHeader.jsx'
 import { useApi } from '../hooks/useApi.js'
 import { useLeads } from '../context/LeadsContext.jsx'
-import { ApiError } from '../api/client.js'
+import { useConfirm } from '../components/common/ConfirmProvider.jsx'
+import { api, ApiError } from '../api/client.js'
 import { GlobeIcon, MailIcon, PhoneIcon, SearchIcon, FolderIcon, CalendarIcon } from '../components/icons/Icons.jsx'
 import '../components/common/PageHeader.css'
 import '../components/common/Button.css'
@@ -33,13 +34,15 @@ function formatDate(value) {
 }
 
 function WebsiteLeads() {
-  const { data, error, loading } = useApi('/website/submissions')
+  const { data, error, loading, reload } = useApi('/website/submissions')
   const { leads, addLead } = useLeads()
+  const confirm = useConfirm()
   const [tab, setTab] = useState('')
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState(null)
   const [converting, setConverting] = useState('')
-  const [convertError, setConvertError] = useState('')
+  const [deletingId, setDeletingId] = useState('')
+  const [actionError, setActionError] = useState('')
 
   const submissions = useMemo(() => data ?? [], [data])
   const existingPhones = useMemo(() => new Set(leads.map((l) => l.phone).filter(Boolean)), [leads])
@@ -67,7 +70,7 @@ function WebsiteLeads() {
 
   async function addAsLead(s) {
     setConverting(s.id)
-    setConvertError('')
+    setActionError('')
     try {
       await addLead({
         company: s.business?.trim() || s.website?.trim() || personName(s) || 'Website Enquiry',
@@ -81,9 +84,29 @@ function WebsiteLeads() {
           .join('\n'),
       })
     } catch (err) {
-      setConvertError(err instanceof ApiError ? err.message : 'Could not create the lead.')
+      setActionError(err instanceof ApiError ? err.message : 'Could not create the lead.')
     } finally {
       setConverting('')
+    }
+  }
+
+  async function deleteSubmission(s) {
+    if (!(await confirm({
+      title: 'Delete this submission?',
+      message: `${personName(s)}'s ${TYPE_LABELS[s.type].toLowerCase()} submission will be removed. This cannot be undone.`,
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    }))) return
+    setDeletingId(s.id)
+    setActionError('')
+    try {
+      await api(`/website/submissions/${encodeURIComponent(s.id)}`, { method: 'DELETE' })
+      if (selected?.id === s.id) setSelected(null)
+      await reload()
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : 'Could not delete the submission.')
+    } finally {
+      setDeletingId('')
     }
   }
 
@@ -135,7 +158,7 @@ function WebsiteLeads() {
           ))}
         </div>
 
-        {convertError && <p className="field__error website-leads-error">{convertError}</p>}
+        {actionError && <p className="field__error website-leads-error">{actionError}</p>}
 
         <div className="data-table-wrap__scroll">
           <table className="data-table">
@@ -163,13 +186,23 @@ function WebsiteLeads() {
                     <td className="data-table__secondary website-leads-summary">{summaryText(s)}</td>
                     <td className="data-table__muted">{formatDate(s.createdAt)}</td>
                     <td onClick={(e) => e.stopPropagation()}>
-                      {alreadyLead ? (
-                        <span className="data-table__muted">Already a lead</span>
-                      ) : (
-                        <button type="button" className="data-table__link" disabled={converting === s.id} onClick={() => addAsLead(s)}>
-                          {converting === s.id ? 'Adding…' : 'Add as Lead'}
+                      <div className="website-leads-row-actions">
+                        {alreadyLead ? (
+                          <span className="data-table__muted">Already a lead</span>
+                        ) : (
+                          <button type="button" className="data-table__link" disabled={converting === s.id} onClick={() => addAsLead(s)}>
+                            {converting === s.id ? 'Adding…' : 'Add as Lead'}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="data-table__link website-leads-row-actions__delete"
+                          disabled={deletingId === s.id}
+                          onClick={() => deleteSubmission(s)}
+                        >
+                          {deletingId === s.id ? 'Deleting…' : 'Delete'}
                         </button>
-                      )}
+                      </div>
                     </td>
                   </tr>
                 )
@@ -182,7 +215,18 @@ function WebsiteLeads() {
         </div>
       </div>
 
-      <Modal open={!!selected} onClose={() => setSelected(null)} title={selected ? TYPE_LABELS[selected.type] : ''}>
+      <Modal
+        open={!!selected}
+        onClose={() => setSelected(null)}
+        title={selected ? TYPE_LABELS[selected.type] : ''}
+        footer={
+          selected && (
+            <button type="button" className="btn btn--ghost website-leads-row-actions__delete" disabled={deletingId === selected.id} onClick={() => deleteSubmission(selected)}>
+              {deletingId === selected.id ? 'Deleting…' : 'Delete submission'}
+            </button>
+          )
+        }
+      >
         {selected && (
           <div className="website-leads-detail">
             <div className="website-leads-detail__row"><span className="kv-label">Name</span><p>{personName(selected)}</p></div>

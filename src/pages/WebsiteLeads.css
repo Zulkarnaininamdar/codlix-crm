@@ -167,3 +167,13 @@
     max-width: none;
   }
 }
+
+.website-leads-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.website-leads-row-actions__delete {
+  color: #dc2626;
+}

@@ -6,7 +6,9 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import './LoginPage.css'
 
 function landingPathFor(role) {
-  return role === 'social-media-manager' ? '/marketing/social' : '/dashboard'
+  if (role === 'social-media-manager') return '/marketing/social'
+  if (role === 'hr-manager') return '/hr'
+  return '/dashboard'
 }
 
 function LoginPage() {

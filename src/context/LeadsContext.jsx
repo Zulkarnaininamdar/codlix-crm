@@ -10,10 +10,12 @@ export function LeadsProvider({ children }) {
   const [employees, setEmployees] = useState([])
   const [loaded, setLoaded] = useState(false)
 
+  // Settled, not all: HR logins can read /employees but not /leads (a separate, Sales-only
+  // module), so one failing must not stop the other from loading.
   const refresh = useCallback(async () => {
-    const [leadList, employeeList] = await Promise.all([api('/leads'), api('/employees')])
-    setLeads(leadList)
-    setEmployees(employeeList)
+    const [leadResult, employeeResult] = await Promise.allSettled([api('/leads'), api('/employees')])
+    setLeads(leadResult.status === 'fulfilled' ? leadResult.value : [])
+    setEmployees(employeeResult.status === 'fulfilled' ? employeeResult.value : [])
     setLoaded(true)
   }, [])
 
@@ -24,7 +26,7 @@ export function LeadsProvider({ children }) {
       setLoaded(false)
       return
     }
-    refresh().catch(() => setLoaded(true))
+    refresh()
   }, [user, refresh])
 
   async function addLead(payload) {

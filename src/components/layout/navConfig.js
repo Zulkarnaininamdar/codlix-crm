@@ -26,7 +26,6 @@ export const navConfig = [
   { type: 'link', label: 'Calendar', path: '/calendar', icon: CalendarIcon },
   { type: 'link', label: 'Proposals', path: '/proposals', icon: ProposalsIcon },
   { type: 'link', label: 'Sales Tracker', path: '/sales-tracker', icon: TrendUpIcon },
-  { type: 'link', label: 'HR', path: '/hr', icon: EmployeesIcon },
 ]
 
 // Projects, clients and website enquiries are managed by sales managers only.
@@ -47,6 +46,12 @@ export const salesManagerNavConfig = [
     ],
   },
   { type: 'link', label: 'Team', path: '/team/sales-executives', icon: EmployeesIcon },
+]
+
+// HR is its own area, separate from Sales and Social: a dedicated hr-manager login,
+// confined to /hr by AppLayout, the same way Social Media is confined to /marketing/social.
+export const hrManagerNavConfig = [
+  { type: 'link', label: 'HR Dashboard', path: '/hr', icon: EmployeesIcon },
 ]
 
 export const socialManagerNavConfig = [

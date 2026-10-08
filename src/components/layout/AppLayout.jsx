@@ -22,6 +22,16 @@ function AppLayout() {
     return <Navigate to="/marketing/social" replace />
   }
 
+  // HR is its own area, confined the same way Social Media is: nothing from Sales or Social
+  // shows here, and HR does not show in the Sales or Social dashboards either.
+  if (
+    user.role === 'hr-manager' &&
+    !location.pathname.startsWith('/hr') &&
+    location.pathname !== '/profile'
+  ) {
+    return <Navigate to="/hr" replace />
+  }
+
   if (location.pathname.startsWith('/team') && user.role !== 'sales-manager') {
     return <Navigate to="/dashboard" replace />
   }

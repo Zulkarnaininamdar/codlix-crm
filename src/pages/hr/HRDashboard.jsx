@@ -270,7 +270,8 @@ function DirectoryTab({ employees, isManager, onChanged }) {
 function HRDashboard() {
   const { employees, refresh } = useLeads()
   const { user } = useAuth()
-  const isManager = user?.role === 'sales-manager'
+  // HR's own login is the primary admin here; a sales manager keeps backend access as a fallback.
+  const isManager = user?.role === 'hr-manager' || user?.role === 'sales-manager'
   const [tab, setTab] = useState('overview')
 
   return (

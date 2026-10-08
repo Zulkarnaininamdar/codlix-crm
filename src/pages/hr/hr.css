@@ -1,0 +1,126 @@
+.hr-search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 1;
+  max-width: 320px;
+  background: #fafafa;
+  border: 1px solid #ececef;
+  border-radius: 0.6rem;
+  padding: 0.55rem 0.85rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.hr-search:focus-within {
+  border-color: var(--primary);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(100, 72, 244, 0.12);
+}
+
+.hr-search__icon {
+  width: 17px;
+  height: 17px;
+  color: #8a8a92;
+  flex: none;
+}
+
+.hr-search input {
+  border: none;
+  outline: none;
+  background: none;
+  font-family: inherit;
+  font-size: 0.86rem;
+  color: #121214;
+  width: 100%;
+}
+
+.hr-select {
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #55555c;
+  background: #fafafa;
+  border: 1px solid #ececef;
+  border-radius: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  cursor: pointer;
+}
+
+.hr-mini-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.hr-mini-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.hr-mini-list .data-table__secondary {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.hr-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.hr-row-actions__delete {
+  color: #dc2626;
+}
+
+.hr-checkbox-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hr-announcement {
+  background: #fff;
+  border: 1px solid #ececef;
+  border-radius: 1rem;
+  padding: 1.1rem 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.hr-announcement--pinned {
+  border-color: var(--primary);
+  background: rgba(100, 72, 244, 0.04);
+}
+
+.hr-announcement__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.hr-announcement__head h4 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #121214;
+}
+
+.hr-announcement__body {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: #38383d;
+  white-space: pre-wrap;
+}
+
+.hr-announcement__meta {
+  margin: 0;
+  font-size: 0.76rem;
+  color: #a3a3ab;
+}

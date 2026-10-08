@@ -1,0 +1,242 @@
+.company-calendar {
+  background: #fff;
+  border: 1px solid #ececef;
+  border-radius: 1rem;
+  padding: 1.1rem;
+}
+
+.company-calendar__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.company-calendar__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #121214;
+}
+
+.company-calendar__legend {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.78rem;
+  color: #6b6b73;
+}
+
+.company-calendar__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.company-calendar__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.company-calendar__dot--meeting {
+  background: var(--primary);
+}
+
+.company-calendar__dot--event {
+  background: #d97706;
+}
+
+.company-calendar__nav {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.company-calendar__nav-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 0.5rem;
+  border: 1px solid #ececef;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #55555c;
+}
+
+.company-calendar__nav-btn:hover {
+  border-color: var(--primary-light);
+  color: var(--primary);
+}
+
+.company-calendar__nav-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.company-calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+  background: #f1f1f2;
+  border: 1px solid #f1f1f2;
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.company-calendar__weekday {
+  background: #fafafa;
+  padding: 0.5rem;
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #a3a3ab;
+}
+
+.company-calendar__cell {
+  background: #fff;
+  min-height: 92px;
+  padding: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.company-calendar__cell.is-muted {
+  background: #fafafa;
+}
+
+.company-calendar__cell.is-muted .company-calendar__day-num {
+  color: #c7c7cd;
+}
+
+.company-calendar__cell.is-today .company-calendar__day-num {
+  background: var(--primary);
+  color: #fff;
+}
+
+.company-calendar__cell-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.company-calendar__day-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #38383d;
+}
+
+.company-calendar__add {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: none;
+  background: #f1f1f2;
+  color: #6b6b73;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.company-calendar__add svg {
+  width: 10px;
+  height: 10px;
+}
+
+.company-calendar__add:hover {
+  background: rgba(100, 72, 244, 0.14);
+  color: var(--primary);
+}
+
+.company-calendar__items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.company-calendar__pill {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.35rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.company-calendar__pill--meeting {
+  background: rgba(100, 72, 244, 0.12);
+  color: var(--primary-dark);
+}
+
+.company-calendar__pill--event {
+  background: rgba(217, 119, 6, 0.14);
+  color: #92400e;
+}
+
+.company-calendar__more {
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #8a8a92;
+  background: none;
+  border: none;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+}
+
+.company-calendar__more:hover {
+  color: var(--primary);
+}
+
+.company-calendar__day-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.company-calendar__day-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid #f1f1f2;
+}
+
+.company-calendar__day-list li:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.company-calendar__day-list p {
+  margin: 0.2rem 0 0;
+}
+
+@media (max-width: 720px) {
+  .company-calendar__cell {
+    min-height: 72px;
+  }
+
+  .company-calendar__legend {
+    display: none;
+  }
+}

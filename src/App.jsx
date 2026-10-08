@@ -39,6 +39,9 @@ import InsightsAnalytics from './pages/insights/InsightsAnalytics.jsx'
 import InsightsSEO from './pages/insights/InsightsSEO.jsx'
 import InsightsPerformance from './pages/insights/InsightsPerformance.jsx'
 import InsightsIntegrations from './pages/insights/InsightsIntegrations.jsx'
+import HRDashboard from './pages/hr/HRDashboard.jsx'
+import SalesTracker from './pages/SalesTracker.jsx'
+import CompanyCalendar from './pages/CompanyCalendar.jsx'
 import './App.css'
 
 function App() {
@@ -64,6 +67,9 @@ function App() {
 
             <Route path="/follow-ups" element={<FollowUps />} />
             <Route path="/meetings" element={<Meetings />} />
+            <Route path="/calendar" element={<CompanyCalendar />} />
+            <Route path="/sales-tracker" element={<SalesTracker />} />
+            <Route path="/hr" element={<HRDashboard />} />
 
             <Route path="/proposals" element={<Proposals />} />
             <Route path="/proposals/new" element={<ProposalNew />} />

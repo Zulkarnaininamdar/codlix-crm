@@ -23,7 +23,10 @@ export const navConfig = [
   { type: 'link', label: 'Leads', path: '/leads', icon: LeadsIcon },
   { type: 'link', label: 'Follow-ups', path: '/follow-ups', icon: FollowupsIcon },
   { type: 'link', label: 'Meetings', path: '/meetings', icon: MeetingsIcon },
+  { type: 'link', label: 'Calendar', path: '/calendar', icon: CalendarIcon },
   { type: 'link', label: 'Proposals', path: '/proposals', icon: ProposalsIcon },
+  { type: 'link', label: 'Sales Tracker', path: '/sales-tracker', icon: TrendUpIcon },
+  { type: 'link', label: 'HR', path: '/hr', icon: EmployeesIcon },
 ]
 
 // Projects, clients and website enquiries are managed by sales managers only.

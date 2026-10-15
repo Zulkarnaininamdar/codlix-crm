@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Tabs from '../../components/common/Tabs.jsx'
 import Badge from '../../components/common/Badge.jsx'
+import { useConfirm } from '../../components/common/ConfirmProvider.jsx'
 import { api, ApiError } from '../../api/client.js'
 import { useApi } from '../../hooks/useApi.js'
 import '../../components/common/Form.css'
@@ -376,6 +377,117 @@ function InsightPanels({ mode }) {
   )
 }
 
+const AI_SECRET_LABELS = {
+  OPENAI_API_KEY: 'OpenAI API Key',
+  OPENAI_TEXT_MODEL: 'OpenAI Model',
+}
+
+/** One saved key (OPENAI_API_KEY or OPENAI_TEXT_MODEL): shows status and lets the user set/replace/remove it. */
+function AiKeyRow({ secret, onChanged }) {
+  const [value, setValue] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const confirm = useConfirm()
+
+  async function save(e) {
+    e.preventDefault()
+    if (!value.trim()) {
+      setError('Enter a value first.')
+      return
+    }
+    setSaving(true)
+    setError('')
+    try {
+      await api(`/secrets/${encodeURIComponent(secret.name)}`, { method: 'PUT', body: { value } })
+      setValue('')
+      onChanged()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not save.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function remove() {
+    if (!(await confirm({
+      title: `Remove ${AI_SECRET_LABELS[secret.name] || secret.name}?`,
+      message: 'The AI assistant will stop working until a new value is set.',
+      confirmLabel: 'Remove',
+      tone: 'danger',
+    }))) return
+    setSaving(true)
+    setError('')
+    try {
+      await api(`/secrets/${encodeURIComponent(secret.name)}`, { method: 'DELETE' })
+      onChanged()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not remove.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="ai-settings__row">
+      <div className="ai-settings__head">
+        <div>
+          <h5>{AI_SECRET_LABELS[secret.name] || secret.name}</h5>
+          <p>{secret.description}</p>
+        </div>
+        <Badge tone={secret.isSet ? 'dark' : 'outline'}>{secret.isSet ? 'Set' : 'Not set'}</Badge>
+      </div>
+      {secret.isSet && (
+        <p className="ai-settings__meta">
+          Last updated{secret.updatedBy ? ` by ${secret.updatedBy}` : ''}{secret.updatedAt ? ` on ${new Date(secret.updatedAt).toLocaleString('en-IN')}` : ''}
+        </p>
+      )}
+      <form className="ai-settings__row-form" onSubmit={save}>
+        <input
+          type={secret.name === 'OPENAI_API_KEY' ? 'password' : 'text'}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder={secret.name === 'OPENAI_API_KEY' ? 'sk-...' : 'e.g. gpt-5.6'}
+          autoComplete="off"
+        />
+        <button type="submit" className="btn btn--primary btn--sm" disabled={saving}>
+          {saving ? 'Saving…' : secret.isSet ? 'Replace' : 'Save'}
+        </button>
+        {secret.isSet && (
+          <button type="button" className="btn btn--ghost btn--sm" disabled={saving} onClick={remove}>Remove</button>
+        )}
+      </form>
+      {error && <p className="field__error">{error}</p>}
+    </div>
+  )
+}
+
+/** Lets the social-media-manager set their own OpenAI key/model, saved encrypted in the database. */
+function AiSettings({ status }) {
+  const secrets = useApi('/secrets')
+  const [open, setOpen] = useState(!status.data?.configured)
+  const keys = secrets.data?.filter((s) => s.name in AI_SECRET_LABELS) || []
+
+  function refreshAll() {
+    secrets.reload()
+    status.reload()
+  }
+
+  return (
+    <div className="ai-settings">
+      <button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen((v) => !v)}>
+        {open ? 'Hide AI settings' : 'AI settings'}
+      </button>
+      {open && (
+        <div className="ai-settings__panel">
+          {secrets.loading && !secrets.data && <p className="ai-panel__busy">Loading…</p>}
+          {secrets.error && <p className="ai-panel__error">{secrets.error.message}</p>}
+          {keys.map((s) => <AiKeyRow key={s.name} secret={s} onChanged={refreshAll} />)}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function SocialAiStudio() {
   const [tab, setTab] = useState('strategy')
   const status = useApi('/social/ai/status')
@@ -384,8 +496,9 @@ function SocialAiStudio() {
   return (
     <div className="social-page__section ai-studio">
       {status.data && !aiReady && (
-        <p className="ai-panel__error">The AI assistant is not configured on the server yet. Ask an admin to set OPENAI_API_KEY.</p>
+        <p className="ai-panel__error">The AI assistant is not configured yet. Add your OpenAI API key below to turn it on.</p>
       )}
+      <AiSettings status={status} />
       <Tabs tabs={tabs} active={tab} onChange={setTab} />
       {tab === 'strategy' && <StrategyMaker />}
       {tab === 'recommendations' && <Recommendations />}

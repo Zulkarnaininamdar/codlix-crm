@@ -223,6 +223,69 @@
   border-color: var(--primary);
 }
 
+.ai-settings {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.ai-settings__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.ai-settings__row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem 1.1rem;
+  background: #fafafa;
+  border: 1px solid #ececef;
+  border-radius: 0.85rem;
+}
+
+.ai-settings__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.ai-settings__head h5 {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #121214;
+}
+
+.ai-settings__head p {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  color: #8a8a92;
+}
+
+.ai-settings__meta {
+  margin: 0;
+  font-size: 0.76rem;
+  color: #8a8a92;
+}
+
+.ai-settings__row-form {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.ai-settings__row-form input {
+  flex: 1;
+  min-width: 220px;
+}
+
 @media (max-width: 640px) {
   .ai-form__grid {
     grid-template-columns: 1fr;

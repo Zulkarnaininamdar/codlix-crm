@@ -9,7 +9,6 @@ import './social-ai.css'
 
 const tabs = [
   { value: 'strategy', label: 'Strategy Maker' },
-  { value: 'recommendations', label: 'AI Recommendations' },
   { value: 'engagement', label: 'Engagement Coach' },
   { value: 'captions', label: 'Captions & Hashtags' },
   { value: 'times', label: 'Best Times' },
@@ -17,7 +16,6 @@ const tabs = [
 ]
 
 const FORMAT_OPTIONS = ['Single Image', 'Carousel', 'Reels']
-const PRIORITY_TONE = { high: 'strong', medium: 'medium', low: 'neutral' }
 
 function formatDate(value) {
   return value ? new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—'
@@ -164,36 +162,7 @@ function StrategyMaker() {
   )
 }
 
-/* ---------------- 2. AI recommendations ---------------- */
-function Recommendations() {
-  const request = useAiRequest()
-  const items = request.result?.recommendations ?? []
-
-  return (
-    <Panel title="AI recommendations" description="What to change next, based on how your posts perform.">
-      <button type="button" className="btn btn--primary" disabled={request.loading} onClick={() => request.run(() => api('/social/ai/recommendations'))}>
-        {request.loading ? 'Analysing…' : 'Get recommendations'}
-      </button>
-      <ErrorText>{request.error}</ErrorText>
-      {items.length > 0 && (
-        <div className="ai-cards">
-          {items.map((item) => (
-            <article key={item.title} className="ai-card">
-              <div className="ai-card__top">
-                <h5>{item.title}</h5>
-                <Badge tone={PRIORITY_TONE[item.priority] ?? 'neutral'}>{item.priority}</Badge>
-              </div>
-              <p>{item.detail}</p>
-              {item.expectedImpact && <p className="ai-card__impact">Expected impact: {item.expectedImpact}</p>}
-            </article>
-          ))}
-        </div>
-      )}
-    </Panel>
-  )
-}
-
-/* ---------------- 3. Engagement coach (per post) ---------------- */
+/* ---------------- 2. Engagement coach (per post) ---------------- */
 function EngagementCoach() {
   const posts = useApi('/social/media?limit=50')
   const request = useAiRequest()
@@ -501,7 +470,6 @@ function SocialAiStudio() {
       <AiSettings status={status} />
       <Tabs tabs={tabs} active={tab} onChange={setTab} />
       {tab === 'strategy' && <StrategyMaker />}
-      {tab === 'recommendations' && <Recommendations />}
       {tab === 'engagement' && <EngagementCoach />}
       {tab === 'captions' && <CaptionWriter />}
       {tab === 'times' && <InsightPanels mode="times" />}

@@ -33,6 +33,7 @@ import SocialPosts from './pages/social/SocialPosts.jsx'
 import SocialPlanner from './pages/social/SocialPlanner.jsx'
 import SocialCalendar from './pages/social/SocialCalendar.jsx'
 import SocialAiStudio from './pages/social/SocialAiStudio.jsx'
+import SocialRecommendations from './pages/social/SocialRecommendations.jsx'
 import Placeholder from './pages/Placeholder.jsx'
 import Profile from './pages/Profile.jsx'
 import InsightsAnalytics from './pages/insights/InsightsAnalytics.jsx'
@@ -104,6 +105,7 @@ function App() {
               <Route path="planner" element={<SocialPlanner />} />
               <Route path="calendar" element={<SocialCalendar />} />
               <Route path="ai" element={<SocialAiStudio />} />
+              <Route path="recommendations" element={<SocialRecommendations />} />
             </Route>
             <Route path="/marketing/analytics" element={<Placeholder title="Analytics" />} />
             <Route path="/profile" element={<Profile />} />

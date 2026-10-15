@@ -296,29 +296,84 @@ function CaptionWriter() {
   )
 }
 
-/* ---------------- 5 & 6. Insight panels (computed, no AI) ---------------- */
-function InsightPanels({ mode }) {
-  const { data, error, loading } = useApi('/social/insights')
-  if (loading && !data) return <Busy>Loading insights…</Busy>
-  if (error) return <ErrorText>{error.message}</ErrorText>
-  if (!data || data.postCount === 0) return <Busy>No posts synced yet. Use Sync now on your account card.</Busy>
+/* ---------------- 5. Best times to post (real numbers + AI reasoning) ---------------- */
+function formatGeneratedAt(value) {
+  return value ? new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : null
+}
 
-  if (mode === 'times') {
-    return (
-      <Panel title="Best times to post" description="When your posts earned the highest engagement rate (India time).">
-        {data.bestTimes.length === 0 ? <Busy>Not enough data yet.</Busy> : (
+function BestTimesPanel() {
+  const insights = useApi('/social/insights')
+  const ai = useApi('/social/ai/best-times')
+  const [refreshing, setRefreshing] = useState(false)
+  const [refreshError, setRefreshError] = useState('')
+
+  async function refresh() {
+    setRefreshing(true)
+    setRefreshError('')
+    try {
+      await api('/social/ai/best-times/refresh', { method: 'POST' })
+      await ai.reload()
+    } catch (err) {
+      setRefreshError(err instanceof ApiError ? err.message : 'Could not refresh the AI analysis.')
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
+  if (insights.loading && !insights.data) return <Busy>Loading insights…</Busy>
+  if (insights.error) return <ErrorText>{insights.error.message}</ErrorText>
+  if (!insights.data || insights.data.postCount === 0) return <Busy>No posts synced yet. Use Sync now on your account card.</Busy>
+
+  const bestTimes = insights.data.bestTimes
+  const reasonByKey = new Map((ai.data?.slots ?? []).map((s) => [`${s.day}-${s.time}`, s.reason]))
+  const generatedAt = formatGeneratedAt(ai.data?.generatedAt)
+
+  return (
+    <Panel title="Best times to post" description="When your posts earned the highest engagement rate (India time).">
+      {bestTimes.length === 0 ? <Busy>Not enough data yet.</Busy> : (
+        <>
           <table className="ai-table">
             <thead><tr><th>Day</th><th>Time</th><th>Posts</th><th>Avg. engagement</th></tr></thead>
             <tbody>
-              {data.bestTimes.map((t) => (
+              {bestTimes.map((t) => (
                 <tr key={`${t.day}-${t.time}`}><td>{t.day}</td><td>{t.time}</td><td>{t.posts}</td><td>{t.avgEngagementRate}%</td></tr>
               ))}
             </tbody>
           </table>
-        )}
-      </Panel>
-    )
-  }
+
+          <div className="ai-result">
+            <div className="social-page__planner-head">
+              <h4>AI analysis{generatedAt ? ` · updated ${generatedAt}` : ''}</h4>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={refresh} disabled={refreshing}>
+                {refreshing ? 'Analysing…' : 'Refresh AI analysis'}
+              </button>
+            </div>
+            <ErrorText>{refreshError}</ErrorText>
+            {ai.data?.summary && <p className="ai-result__summary">{ai.data.summary}</p>}
+            {ai.data?.slots?.length > 0 ? (
+              <ul className="ai-list">
+                {bestTimes.map((t) => (
+                  <li key={`${t.day}-${t.time}`}>
+                    <strong>{t.day} at {t.time}:</strong> {reasonByKey.get(`${t.day}-${t.time}`) || 'Refresh to get a reason for this slot.'}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Busy>Click "Refresh AI analysis" to get the reasoning behind these numbers.</Busy>
+            )}
+          </div>
+        </>
+      )}
+    </Panel>
+  )
+}
+
+/* ---------------- 6. Format performance (computed, no AI) ---------------- */
+function FormatPerformancePanel() {
+  const { data, error, loading } = useApi('/social/insights')
+  if (loading && !data) return <Busy>Loading insights…</Busy>
+  if (error) return <ErrorText>{error.message}</ErrorText>
+  if (!data || data.postCount === 0) return <Busy>No posts synced yet. Use Sync now on your account card.</Busy>
 
   return (
     <Panel title="Format performance" description="Which kind of post your audience engages with most.">
@@ -472,8 +527,8 @@ function SocialAiStudio() {
       {tab === 'strategy' && <StrategyMaker />}
       {tab === 'engagement' && <EngagementCoach />}
       {tab === 'captions' && <CaptionWriter />}
-      {tab === 'times' && <InsightPanels mode="times" />}
-      {tab === 'formats' && <InsightPanels mode="formats" />}
+      {tab === 'times' && <BestTimesPanel />}
+      {tab === 'formats' && <FormatPerformancePanel />}
     </div>
   )
 }

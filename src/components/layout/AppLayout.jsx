@@ -52,6 +52,10 @@ function AppLayout() {
     return <Navigate to="/dashboard" replace />
   }
 
+  if (location.pathname.startsWith('/leadfinder/settings') && user.role !== 'sales-manager') {
+    return <Navigate to="/leadfinder" replace />
+  }
+
   function handleMenuClick() {
     if (window.innerWidth <= 1024) {
       setMobileOpen((v) => !v)

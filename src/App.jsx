@@ -43,6 +43,11 @@ import InsightsIntegrations from './pages/insights/InsightsIntegrations.jsx'
 import HRDashboard from './pages/hr/HRDashboard.jsx'
 import SalesTracker from './pages/SalesTracker.jsx'
 import CompanyCalendar from './pages/CompanyCalendar.jsx'
+import LeadFinderDashboard from './pages/leadfinder/LeadFinderDashboard.jsx'
+import LeadFinderDiscover from './pages/leadfinder/LeadFinderDiscover.jsx'
+import LeadFinderLeads from './pages/leadfinder/LeadFinderLeads.jsx'
+import LeadFinderLeadDetail from './pages/leadfinder/LeadFinderLeadDetail.jsx'
+import LeadFinderSettings from './pages/leadfinder/LeadFinderSettings.jsx'
 import './App.css'
 
 function App() {
@@ -71,6 +76,12 @@ function App() {
             <Route path="/calendar" element={<CompanyCalendar />} />
             <Route path="/sales-tracker" element={<SalesTracker />} />
             <Route path="/hr" element={<HRDashboard />} />
+
+            <Route path="/leadfinder" element={<LeadFinderDashboard />} />
+            <Route path="/leadfinder/discover" element={<LeadFinderDiscover />} />
+            <Route path="/leadfinder/leads" element={<LeadFinderLeads />} />
+            <Route path="/leadfinder/leads/:id" element={<LeadFinderLeadDetail />} />
+            <Route path="/leadfinder/settings" element={<LeadFinderSettings />} />
 
             <Route path="/proposals" element={<Proposals />} />
             <Route path="/proposals/new" element={<ProposalNew />} />

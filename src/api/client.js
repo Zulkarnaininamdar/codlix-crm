@@ -44,3 +44,33 @@ export async function api(path, { method = 'GET', body } = {}) {
   }
   return data
 }
+
+// Multipart upload (e.g. CSV import): no Content-Type header, so the browser sets the boundary.
+export async function apiUpload(path, formData) {
+  const token = getToken()
+  const res = await fetch(`${API_BASE}/api${path}`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    body: formData,
+  })
+  const data = await res.json().catch(() => null)
+  if (!res.ok) {
+    const message = typeof data?.detail === 'string' ? data.detail : 'Something went wrong.'
+    throw new ApiError(message, res.status)
+  }
+  return data
+}
+
+// Binary download (e.g. CSV export): returns a Blob instead of parsing JSON.
+export async function apiDownload(path) {
+  const token = getToken()
+  const res = await fetch(`${API_BASE}/api${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  })
+  if (!res.ok) {
+    const data = await res.json().catch(() => null)
+    const message = typeof data?.detail === 'string' ? data.detail : 'Something went wrong.'
+    throw new ApiError(message, res.status)
+  }
+  return res.blob()
+}

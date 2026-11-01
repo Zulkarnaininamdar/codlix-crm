@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import PageHeader from '../../components/common/PageHeader.jsx'
 import AddNicheModal from './AddNicheModal.jsx'
+import { COUNTRIES, INDIA_STATES, MAJOR_INDIAN_CITIES } from './geoData.js'
 import { useApi } from '../../hooks/useApi.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { api, apiUpload, ApiError } from '../../api/client.js'
@@ -170,15 +171,27 @@ function LeadFinderDiscover() {
           </label>
           <label className="field">
             <span>Country</span>
-            <input value={form.country} onChange={(e) => set('country', e.target.value)} />
+            <select value={form.country} onChange={(e) => setForm((prev) => ({ ...prev, country: e.target.value, state: '' }))}>
+              {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
           </label>
           <label className="field">
             <span>State</span>
-            <input value={form.state} onChange={(e) => set('state', e.target.value)} placeholder="e.g. Maharashtra" />
+            {form.country === 'India' ? (
+              <select value={form.state} onChange={(e) => set('state', e.target.value)}>
+                <option value="">Select a state…</option>
+                {INDIA_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            ) : (
+              <input value={form.state} onChange={(e) => set('state', e.target.value)} placeholder="e.g. California" />
+            )}
           </label>
           <label className="field">
             <span>City</span>
-            <input value={form.city} onChange={(e) => set('city', e.target.value)} placeholder="e.g. Navi Mumbai" />
+            <input value={form.city} onChange={(e) => set('city', e.target.value)} placeholder="e.g. Navi Mumbai" list="leadfinder-city-suggestions" />
+            <datalist id="leadfinder-city-suggestions">
+              {MAJOR_INDIAN_CITIES.map((c) => <option key={c} value={c} />)}
+            </datalist>
           </label>
           <label className="field">
             <span>Maximum results</span>

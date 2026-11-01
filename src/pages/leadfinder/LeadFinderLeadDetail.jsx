@@ -46,6 +46,20 @@ function AuditPanel({ audits, lead, onAudit, auditing }) {
               <Badge key={label} tone={ok ? 'dark' : 'outline'}>{label}</Badge>
             ))}
           </div>
+          <div className="leadfinder-kv">
+            <span className="kv-label">Platform</span><p>{latest.cms || 'Not detected (likely custom-built)'}</p>
+            <span className="kv-label">Domain age</span><p>{latest.domainAgeYears != null ? `${latest.domainAgeYears} years` : 'Unknown'}</p>
+            <span className="kv-label">Social links found</span><p>{latest.socialLinks?.length ? latest.socialLinks.join(', ') : 'None found on the page'}</p>
+            {latest.pagespeed && (
+              <>
+                <span className="kv-label">PageSpeed</span>
+                <p>
+                  Performance {latest.pagespeed.performance ?? '—'}/100 · SEO {latest.pagespeed.seo ?? '—'}/100
+                  {latest.pagespeed.topOpportunities?.length > 0 && ` · Top fix: ${latest.pagespeed.topOpportunities[0]}`}
+                </p>
+              </>
+            )}
+          </div>
         </>
       )}
     </div>
@@ -178,6 +192,8 @@ function LeadFinderLeadDetail() {
   const [recalculating, setRecalculating] = useState(false)
   const [auditing, setAuditing] = useState(false)
   const [qualifying, setQualifying] = useState(false)
+  const [findingContact, setFindingContact] = useState(false)
+  const [contactError, setContactError] = useState('')
   const [actionError, setActionError] = useState('')
   const [draft, setDraft] = useState(null)
   const [draftLoading, setDraftLoading] = useState(false)
@@ -242,6 +258,19 @@ function LeadFinderLeadDetail() {
     }
   }
 
+  async function findContact() {
+    setFindingContact(true)
+    setContactError('')
+    try {
+      await api(`/leadgen/leads/${id}/find-contact`, { method: 'POST' })
+      await reload()
+    } catch (err) {
+      setContactError(errorText(err))
+    } finally {
+      setFindingContact(false)
+    }
+  }
+
   async function deleteLead() {
     if (!(await confirm({ title: 'Delete this lead?', message: 'This cannot be undone.', confirmLabel: 'Delete', tone: 'danger' }))) return
     try {
@@ -278,6 +307,27 @@ function LeadFinderLeadDetail() {
               {lead.sourceUrl && <><span className="kv-label">Reference</span><p><a href={lead.sourceUrl} target="_blank" rel="noreferrer">View source listing</a></p></>}
               <span className="kv-label">Target service</span><p>{lead.service || lead.serviceRequired || '—'}</p>
             </div>
+          </div>
+
+          <div className="leadfinder-card">
+            <div className="leadfinder-job__head">
+              <h3>Decision-maker contact</h3>
+              <button type="button" className="btn btn--secondary btn--sm" disabled={findingContact || !lead.website} onClick={findContact}>
+                {findingContact ? 'Searching…' : 'Find decision-maker contact'}
+              </button>
+            </div>
+            {!lead.website && <p className="leadfinder-note">No website found in the available source, so there's no domain to search.</p>}
+            {contactError && <p className="field__error">{contactError}</p>}
+            {lead.foundContactName || lead.foundContactEmail ? (
+              <div className="leadfinder-kv">
+                <span className="kv-label">Name</span><p>{lead.foundContactName || '—'}</p>
+                <span className="kv-label">Email</span><p>{lead.foundContactEmail || '—'}</p>
+                <span className="kv-label">Position</span><p>{lead.foundContactPosition || '—'}</p>
+                <span className="kv-label">Confidence</span><p>{lead.foundContactConfidence != null ? `${lead.foundContactConfidence}%` : '—'}</p>
+              </div>
+            ) : (
+              <p className="leadfinder-note">No publicly listed contact found yet for this domain. This is unverified data from Hunter.io - confirm it directly before treating anyone as a verified decision-maker.</p>
+            )}
           </div>
 
           <ScoreBreakdown lead={lead} onRecalc={recalc} recalculating={recalculating} />

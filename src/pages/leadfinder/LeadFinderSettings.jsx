@@ -13,8 +13,13 @@ import '../../components/common/Modal.css'
 import '../../components/common/Badge.css'
 import './leadfinder.css'
 
-/** The Google Places key, saved encrypted via /api/secrets - same pattern as the social media
- * and website-insights API key settings. */
+const PROVIDER_LABELS = {
+  GOOGLE_PLACES_API_KEY: 'Google Places API Key',
+  HUNTER_API_KEY: 'Hunter.io API Key',
+}
+
+/** A provider key, saved encrypted via /api/secrets - same pattern as the social media and
+ * website-insights API key settings. */
 function ProviderKeyRow({ secret, onChanged }) {
   const [value, setValue] = useState('')
   const [saving, setSaving] = useState(false)
@@ -55,7 +60,7 @@ function ProviderKeyRow({ secret, onChanged }) {
     <div className="leadfinder-secret">
       <div className="leadfinder-secret__head">
         <div>
-          <h4>Google Places API Key</h4>
+          <h4>{PROVIDER_LABELS[secret.name] || secret.name}</h4>
           <p>{secret.description}</p>
         </div>
         <Badge tone={secret.isSet ? 'dark' : 'outline'}>{secret.isSet ? 'Set' : 'Not set'}</Badge>
@@ -64,7 +69,7 @@ function ProviderKeyRow({ secret, onChanged }) {
         <p className="leadfinder-note">Last updated{secret.updatedBy ? ` by ${secret.updatedBy}` : ''}{secret.updatedAt ? ` on ${fmtDateTime(secret.updatedAt)}` : ''}</p>
       )}
       <form className="leadfinder-secret__row" onSubmit={save}>
-        <input type="password" value={value} onChange={(e) => setValue(e.target.value)} placeholder="AIza…" autoComplete="off" />
+        <input type="password" value={value} onChange={(e) => setValue(e.target.value)} placeholder={secret.name === 'HUNTER_API_KEY' ? 'Hunter.io API key…' : 'AIza…'} autoComplete="off" />
         <button type="submit" className="btn btn--primary btn--sm" disabled={saving}>{saving ? 'Saving…' : secret.isSet ? 'Replace' : 'Save'}</button>
         {secret.isSet && <button type="button" className="btn btn--ghost btn--sm" disabled={saving} onClick={remove}>Remove</button>}
       </form>
@@ -99,6 +104,7 @@ function LeadFinderSettings() {
   const secrets = useApi('/secrets')
   const [nicheModalOpen, setNicheModalOpen] = useState(false)
   const googlePlaces = secrets.data?.find((s) => s.name === 'GOOGLE_PLACES_API_KEY')
+  const hunter = secrets.data?.find((s) => s.name === 'HUNTER_API_KEY')
 
   return (
     <div className="leadfinder-page">
@@ -110,6 +116,16 @@ function LeadFinderSettings() {
         {secrets.loading && !secrets.data && <p className="leadfinder-note">Loading…</p>}
         {secrets.error && <p className="leadfinder-note leadfinder-note--error">{secrets.error.message}</p>}
         {googlePlaces && <ProviderKeyRow secret={googlePlaces} onChanged={secrets.reload} />}
+      </div>
+
+      <div className="leadfinder-card">
+        <h3>Decision-maker contact finder (optional)</h3>
+        <p>
+          Adds a "Find decision-maker contact" button on each lead that looks up publicly listed
+          professional emails for that business's domain via Hunter.io. Not required - Lead Finder
+          works fully without it, just with less contact detail in category E of the score.
+        </p>
+        {hunter && <ProviderKeyRow secret={hunter} onChanged={secrets.reload} />}
       </div>
 
       <div className="leadfinder-card">

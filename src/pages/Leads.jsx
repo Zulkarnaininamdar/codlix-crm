@@ -102,7 +102,9 @@ function Leads() {
         (lead.email ?? '').toLowerCase().includes(q)
 
       const visibleToUser =
-        user?.role !== 'sales-executive' || lead.createdBy === user.employeeId
+        user?.role !== 'sales-executive' ||
+        lead.createdBy === user.employeeId ||
+        lead.assignedTo === user.employeeId
 
       return (
         visibleToUser &&

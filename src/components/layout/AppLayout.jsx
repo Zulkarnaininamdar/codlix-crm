@@ -56,6 +56,10 @@ function AppLayout() {
     return <Navigate to="/leadfinder" replace />
   }
 
+  if (location.pathname.startsWith('/calling/admin-report') && user.role !== 'sales-manager') {
+    return <Navigate to="/calling" replace />
+  }
+
   function handleMenuClick() {
     if (window.innerWidth <= 1024) {
       setMobileOpen((v) => !v)

@@ -48,6 +48,9 @@ import LeadFinderDiscover from './pages/leadfinder/LeadFinderDiscover.jsx'
 import LeadFinderLeads from './pages/leadfinder/LeadFinderLeads.jsx'
 import LeadFinderLeadDetail from './pages/leadfinder/LeadFinderLeadDetail.jsx'
 import LeadFinderSettings from './pages/leadfinder/LeadFinderSettings.jsx'
+import CallingDashboard from './pages/calling/CallingDashboard.jsx'
+import CallingHistory from './pages/calling/CallingHistory.jsx'
+import CallingAdminReport from './pages/calling/CallingAdminReport.jsx'
 import './App.css'
 
 function App() {
@@ -82,6 +85,10 @@ function App() {
             <Route path="/leadfinder/leads" element={<LeadFinderLeads />} />
             <Route path="/leadfinder/leads/:id" element={<LeadFinderLeadDetail />} />
             <Route path="/leadfinder/settings" element={<LeadFinderSettings />} />
+
+            <Route path="/calling" element={<CallingDashboard />} />
+            <Route path="/calling/history" element={<CallingHistory />} />
+            <Route path="/calling/admin-report" element={<CallingAdminReport />} />
 
             <Route path="/proposals" element={<Proposals />} />
             <Route path="/proposals/new" element={<ProposalNew />} />

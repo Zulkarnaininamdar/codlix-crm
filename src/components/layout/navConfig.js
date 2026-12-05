@@ -16,6 +16,7 @@ import {
   SearchIcon,
   TrendUpIcon,
   SettingsIcon,
+  PhoneIcon,
 } from '../icons/Icons.jsx'
 
 export const navConfig = [
@@ -26,6 +27,15 @@ export const navConfig = [
   { type: 'link', label: 'Calendar', path: '/calendar', icon: CalendarIcon },
   { type: 'link', label: 'Proposals', path: '/proposals', icon: ProposalsIcon },
   { type: 'link', label: 'Sales Tracker', path: '/sales-tracker', icon: TrendUpIcon },
+  {
+    type: 'group',
+    label: 'Calling',
+    icon: PhoneIcon,
+    children: [
+      { label: 'Calling Dashboard', path: '/calling', icon: PhoneIcon, end: true },
+      { label: 'My Calling History', path: '/calling/history', icon: FollowupsIcon },
+    ],
+  },
   {
     type: 'group',
     label: 'Lead Finder AI',
@@ -42,6 +52,7 @@ export const navConfig = [
 // Projects, clients and website enquiries are managed by sales managers only.
 export const salesManagerNavConfig = [
   ...navConfig,
+  { type: 'link', label: 'Calling Reports', path: '/calling/admin-report', icon: PhoneIcon },
   { type: 'link', label: 'Projects', path: '/projects', icon: ProjectsIcon },
   { type: 'link', label: 'Website Leads', path: '/website-leads', icon: GlobeIcon },
   { type: 'link', label: 'Clients', path: '/clients', icon: ClientsIcon },

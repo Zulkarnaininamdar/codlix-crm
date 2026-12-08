@@ -6,6 +6,7 @@ import Badge from '../../components/common/Badge.jsx'
 import { useCrm } from '../../hooks/useCrm.js'
 import { useLeads } from '../../context/LeadsContext.jsx'
 import { Section, StatTile, fmtDate } from '../insights/insightsHelpers.jsx'
+import { MILESTONE_STATE_LABELS, MILESTONE_STATE_TONES, paymentSummary } from '../projectForm.js'
 import { TYPE_LABELS, amountOf, currentMonth, inr, lastMonths, monthLabel, monthOf, summarize } from './financeUtils.js'
 import '../../components/common/PageHeader.css'
 import '../../components/common/Button.css'
@@ -33,6 +34,21 @@ function MoneyTooltip({ active, payload, label }) {
 function FinanceOverview() {
   const { items: transactions, loading: txLoading } = useCrm('finance-transactions')
   const { items: salaries, loading: salLoading } = useCrm('salary-payments')
+  const { items: projects } = useCrm('projects')
+
+  // Every unpaid project milestone, most urgent first: overdue, due, then upcoming by date.
+  const projectPayments = useMemo(() => {
+    const rank = { overdue: 0, due: 1, upcoming: 2 }
+    return projects
+      .flatMap((p) =>
+        paymentSummary(p).items
+          .filter((m) => m.state !== 'received' && m.amount > 0)
+          .map((m) => ({ ...m, project: p }))
+      )
+      .sort((a, b) => rank[a.state] - rank[b.state] || (a.dueDate || '9999').localeCompare(b.dueDate || '9999'))
+  }, [projects])
+  const paymentsDue = projectPayments.filter((m) => m.state !== 'upcoming').reduce((acc, m) => acc + m.amount, 0)
+  const paymentsUpcoming = projectPayments.filter((m) => m.state === 'upcoming').reduce((acc, m) => acc + m.amount, 0)
   const { employees } = useLeads()
   const [month, setMonth] = useState(currentMonth())
 
@@ -118,7 +134,43 @@ function FinanceOverview() {
           <p className="insights-tile__label">{monthly.profit >= 0 ? 'Profit' : 'Loss'} · {monthLabel(month, true)}</p>
           <p className={`insights-tile__value ${monthly.profit >= 0 ? 'finance-positive' : 'finance-negative'}`}>{inr(monthly.profit)}</p>
         </div>
+        <div className="insights-tile">
+          <p className="insights-tile__label">Client Payments Due</p>
+          <p className={`insights-tile__value${paymentsDue > 0 ? ' finance-negative' : ''}`}>{inr(paymentsDue)}</p>
+          <p className="finance-tile__hint">{inr(paymentsUpcoming)} more upcoming</p>
+        </div>
       </div>
+
+      <Section
+        title="Client Payments to Collect"
+        subtitle="Unpaid project milestones. Marking one Received adds it here as income."
+        actions={<Link to="/projects" className="data-table__link">All projects</Link>}
+      >
+        <div className="data-table-wrap__scroll">
+          <table className="data-table">
+            <thead>
+              <tr><th>Project</th><th>Milestone</th><th>Due</th><th>Status</th><th className="is-num">Amount</th><th /></tr>
+            </thead>
+            <tbody>
+              {projectPayments.slice(0, 10).map((m) => (
+                <tr key={`${m.project.id}-${m.id}`}>
+                  <td>
+                    <span className="data-table__primary">{m.project.name}</span>
+                    <span className="finance-tile__hint">{m.project.client}</span>
+                  </td>
+                  <td className="data-table__muted">{m.name} · {m.percent}%</td>
+                  <td className="data-table__muted">{m.dueDate ? fmtDate(m.dueDate, { day: 'numeric', month: 'short', year: 'numeric' }) : 'On completion'}</td>
+                  <td><Badge tone={MILESTONE_STATE_TONES[m.state]}>{MILESTONE_STATE_LABELS[m.state]}</Badge></td>
+                  <td className="is-num data-table__strong">{inr(m.amount)}</td>
+                  <td><Link to={`/projects?payments=${m.project.id}`} className="data-table__link">Record payment</Link></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {projectPayments.length === 0 && <div className="data-table__empty">No unpaid project payments.</div>}
+          {projectPayments.length > 10 && <p className="finance-tile__hint">Showing 10 of {projectPayments.length}. See all on the Projects page.</p>}
+        </div>
+      </Section>
 
       <Section title="Last 6 Months" subtitle="Income against expenses and salaries, with profit or loss for each month">
         <div className="finance-chart">

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import PageHeader from '../components/common/PageHeader.jsx'
 import Badge from '../components/common/Badge.jsx'
 import KpiCard from '../components/dashboard/KpiCard.jsx'
@@ -11,7 +11,8 @@ import { useConfirm } from '../components/common/ConfirmProvider.jsx'
 import Drawer from '../components/common/Drawer.jsx'
 import { SearchIcon, ProjectsIcon, TrendUpIcon, CheckCircleIcon, FlagIcon, PlusIcon, BudgetIcon } from '../components/icons/Icons.jsx'
 import ProjectFields from './ProjectFields.jsx'
-import { changeProject, emptyProject, formToProject, inrAmount, projectToForm, validateProject } from './projectForm.js'
+import ProjectPayments from './ProjectPayments.jsx'
+import { changeProject, emptyProject, formToProject, inrAmount, paymentSummary, projectToForm, validateProject } from './projectForm.js'
 
 import '../components/common/PageHeader.css'
 import '../components/common/DataTable.css'
@@ -28,6 +29,15 @@ function Projects() {
   const [editing, setEditing] = useState(null)
   const [editForm, setEditForm] = useState(emptyProject)
   const [editErrors, setEditErrors] = useState({})
+  // /projects?payments=<id> (from Finance > Overview) opens that project's Payments drawer.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [paymentsId, setPaymentsId] = useState(() => searchParams.get('payments'))
+  const paymentsProject = projects.find((p) => p.id === paymentsId) || null
+
+  function closePayments() {
+    setPaymentsId(null)
+    if (searchParams.get('payments')) setSearchParams({}, { replace: true })
+  }
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -79,10 +89,10 @@ function Projects() {
     const avgProgress = projects.length
       ? Math.round(projects.reduce((sum, p) => sum + (p.progress ?? 0), 0) / projects.length)
       : 0
-    const completedValue = projects
-      .filter((p) => p.status === 'Completed')
-      .reduce((sum, p) => sum + (Number(String(p.amount ?? '').replace(/[^\d.]/g, '')) || 0), 0)
-    return { total: projects.length, active, completed, avgProgress, completedValue }
+    const money = projects.map((p) => paymentSummary(p))
+    const received = money.reduce((sum, m) => sum + m.received, 0)
+    const due = money.reduce((sum, m) => sum + m.due, 0)
+    return { total: projects.length, active, completed, avgProgress, received, due }
   }, [projects])
 
   const filteredProjects = useMemo(() => {
@@ -109,7 +119,8 @@ function Projects() {
         <KpiCard label="Active" value={stats.active} icon={FlagIcon} accent="#eda100" />
         <KpiCard label="Completed" value={stats.completed} icon={CheckCircleIcon} accent="#1baf7a" />
         <KpiCard label="Avg. Progress" value={`${stats.avgProgress}%`} icon={TrendUpIcon} accent="#eb6834" />
-        <KpiCard label="Completed Value" value={inrAmount(stats.completedValue)} icon={BudgetIcon} accent="#6448f4" />
+        <KpiCard label="Received" value={inrAmount(stats.received)} icon={BudgetIcon} accent="#1f8a5b" />
+        <KpiCard label="Payments Due" value={inrAmount(stats.due)} icon={BudgetIcon} accent="#d93f44" />
       </div>
 
       <div className="data-table-wrap">
@@ -138,7 +149,7 @@ function Projects() {
                 <th>Manager</th>
                 <th>Start Date</th>
                 <th>End Date</th>
-                <th className="is-num">Price</th>
+                <th>Payments</th>
                 <th>Progress</th>
                 <th>Status</th>
                 <th>Actions</th>
@@ -152,9 +163,23 @@ function Projects() {
                   <td className="data-table__muted">{p.manager}</td>
                   <td className="data-table__muted">{p.startDate}</td>
                   <td className="data-table__muted">{p.endDate || '—'}</td>
-                  <td className="is-num data-table__strong">
-                    {inrAmount(p.amount)}
-                    {p.incomeTransactionId && <span className="projects-income-tag" title="Added to Finance as income">✓ in Finance</span>}
+                  <td>
+                    {(() => {
+                      const m = paymentSummary(p)
+                      if (!m.price) return <span className="data-table__muted">—</span>
+                      return (
+                        <button type="button" className="projects-pay-cell" onClick={() => setPaymentsId(p.id)} title="Open payments">
+                          <span className="projects-pay-cell__amount">{inrAmount(m.received)} <em>of {inrAmount(m.price)}</em></span>
+                          {m.overdue > 0 ? (
+                            <Badge tone="danger">Overdue {inrAmount(m.overdue)}</Badge>
+                          ) : m.due > 0 ? (
+                            <Badge tone="warning">Due {inrAmount(m.due)}</Badge>
+                          ) : m.pending === 0 ? (
+                            <Badge tone="soft">Fully paid</Badge>
+                          ) : null}
+                        </button>
+                      )
+                    })()}
                   </td>
                   <td>
                     <div className="progress-cell">
@@ -166,6 +191,7 @@ function Projects() {
                   <td>
                     {isManager && (
                       <div className="projects-row-actions">
+                        <button type="button" className="data-table__link" onClick={() => setPaymentsId(p.id)}>Payments</button>
                         <button type="button" className="data-table__link" onClick={() => openEdit(p)}>Edit</button>
                         <button type="button" className="data-table__link projects-row-actions__delete" onClick={() => deleteProject(p)}>
                           Delete
@@ -184,9 +210,16 @@ function Projects() {
         </div>
       </div>
 
+      <ProjectPayments
+        project={paymentsProject}
+        onClose={closePayments}
+        onSave={(milestones) => updateProject(paymentsProject.id, { milestones })}
+      />
+
       <Drawer
         open={!!editing}
         onClose={() => setEditing(null)}
+        width="560px"
         title={editing ? `Edit ${editing.name}` : 'Edit project'}
         footer={
           <>

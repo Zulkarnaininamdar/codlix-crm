@@ -1,5 +1,15 @@
 // The project form fields, shared by Create Project and the Projects page's Edit drawer.
-import { MANUAL_CLIENT, PROJECT_STATUSES, clampProgress, inrAmount } from './projectForm.js'
+import {
+  MANUAL_CLIENT,
+  PAYMENT_PRESETS,
+  PROJECT_STATUSES,
+  clampProgress,
+  inrAmount,
+  milestoneAmount,
+  newMilestone,
+  percentTotal,
+  presetMilestones,
+} from './projectForm.js'
 
 /**
  * `onChange(key, value)` should apply changeProject from projectForm.js (it keeps progress and
@@ -21,6 +31,14 @@ function ProjectFields({ form, onChange, errors = {}, leads, employees, compact 
     onChange('clientManual', false)
     onChange('leadId', value)
     onChange('client', lead?.company || '')
+  }
+
+  const milestones = form.milestones || []
+  const anyReceived = milestones.some((m) => m.status === 'received')
+  const total = percentTotal(milestones)
+
+  function setMilestone(id, key, value) {
+    onChange('milestones', milestones.map((m) => (m.id === id ? { ...m, [key]: value } : m)))
   }
 
   return (
@@ -101,13 +119,79 @@ function ProjectFields({ form, onChange, errors = {}, leads, employees, compact 
         </select>
       </div>
 
-      <p className={`project-income-hint${form.status === 'Completed' ? ' is-on' : ''}${compact ? '' : ' field--full'}`}>
-        {form.status === 'Completed'
-          ? Number(form.amount) > 0
-            ? `✓ Completed — ${inrAmount(form.amount)} is added to Finance as income when you save.`
-            : 'Completed — add a price to record it in Finance as income.'
-          : 'When the project is marked Completed (or reaches 100%), its price is added to Finance as income automatically.'}
-      </p>
+      <div className={`${full} project-schedule${compact ? ' project-schedule--compact' : ''}`}>
+        <div className="project-schedule__head">
+          <label>Payment Schedule</label>
+          {!anyReceived && (
+            <div className="project-schedule__presets">
+              {PAYMENT_PRESETS.map((p) => (
+                <button key={p.key} type="button" className="project-schedule__preset" onClick={() => onChange('milestones', presetMilestones(p.key))}>
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="project-schedule__rows">
+          {milestones.map((m) => {
+            const received = m.status === 'received'
+            return (
+              <div key={m.id} className={`project-schedule__row${received ? ' is-received' : ''}`}>
+                <input
+                  value={m.name}
+                  onChange={(e) => setMilestone(m.id, 'name', e.target.value)}
+                  placeholder="e.g. Advance"
+                  disabled={received}
+                  aria-label="Milestone name"
+                />
+                <div className="project-schedule__pct">
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={m.percent}
+                    onChange={(e) => setMilestone(m.id, 'percent', e.target.value)}
+                    disabled={received}
+                    aria-label="Percent of price"
+                  />
+                  <span>%</span>
+                </div>
+                <span className="project-schedule__amount">{inrAmount(milestoneAmount(form.amount, m))}</span>
+                <input
+                  type="date"
+                  value={m.dueDate || ''}
+                  onChange={(e) => setMilestone(m.id, 'dueDate', e.target.value)}
+                  title="Due date (optional)"
+                  aria-label="Due date"
+                />
+                {received ? (
+                  <span className="project-schedule__received" title="Undo it from Payments on the Projects page">✓ Received</span>
+                ) : (
+                  <button
+                    type="button"
+                    className="project-schedule__remove"
+                    onClick={() => onChange('milestones', milestones.filter((x) => x.id !== m.id))}
+                    aria-label="Remove milestone"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            )
+          })}
+        </div>
+        <div className="project-schedule__foot">
+          <button type="button" className="data-table__link" onClick={() => onChange('milestones', [...milestones, newMilestone('', Math.max(0, 100 - total))])}>
+            + Add milestone
+          </button>
+          <span className={total === 100 ? 'project-schedule__total is-ok' : 'project-schedule__total'}>Total {total}%</span>
+        </div>
+        {errors.milestones && <span className="field__error">{errors.milestones}</span>}
+        <p className="project-income-hint">
+          Each milestone goes into Finance as income only when you mark it <strong>Received</strong> (Projects → Payments).
+          Leave the due date empty for “after deployment” style payments — they show as due once the project is Completed.
+        </p>
+      </div>
     </div>
   )
 }

@@ -160,3 +160,300 @@
   font-weight: 600;
   color: #1f8a5b;
 }
+
+/* Payment schedule (ProjectFields.jsx) */
+.project-schedule__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.project-schedule__presets {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.project-schedule__preset {
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #6448f4;
+  background: rgba(100, 72, 244, 0.07);
+  border: 1px solid rgba(100, 72, 244, 0.2);
+  border-radius: 999px;
+  padding: 0.25rem 0.65rem;
+  cursor: pointer;
+}
+
+.project-schedule__preset:hover {
+  background: rgba(100, 72, 244, 0.14);
+}
+
+.project-schedule__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+}
+
+.project-schedule__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) 5.5rem minmax(0, 1fr) minmax(0, 1.2fr) 5.5rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.project-schedule__row.is-received input {
+  background: rgba(31, 138, 91, 0.06);
+}
+
+.project-schedule__pct {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.project-schedule__pct input {
+  width: 100%;
+}
+
+.project-schedule__pct span,
+.project-schedule__amount {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #55555c;
+}
+
+.project-schedule__amount {
+  text-align: right;
+}
+
+.project-schedule__remove {
+  justify-self: start;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid #ececef;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #a3a3ab;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.project-schedule__remove:hover {
+  color: #d93f44;
+  border-color: rgba(217, 63, 68, 0.35);
+}
+
+.project-schedule__received {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #1f8a5b;
+}
+
+.project-schedule__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+.project-schedule__total {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #d93f44;
+}
+
+.project-schedule__total.is-ok {
+  color: #1f8a5b;
+}
+
+.project-schedule .project-income-hint {
+  margin-top: 0.6rem;
+}
+
+@media (max-width: 640px) {
+  .project-schedule__row {
+    grid-template-columns: 1fr 5rem;
+  }
+}
+
+/* Payments column and drawer (ProjectPayments.jsx) */
+.projects-stats {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+@media (max-width: 1400px) {
+  .projects-stats {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.projects-pay-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.projects-pay-cell__amount {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: #18181b;
+}
+
+.projects-pay-cell__amount em {
+  font-style: normal;
+  font-weight: 500;
+  color: #8a8a92;
+}
+
+.project-payments__summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+
+.project-payments__summary div {
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #ececef;
+  border-radius: 0.65rem;
+}
+
+.project-payments__summary span {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #a3a3ab;
+}
+
+.project-payments__summary strong {
+  font-size: 0.98rem;
+}
+
+.project-payments__summary .is-good {
+  color: #1f8a5b;
+}
+
+.project-payments__summary .is-bad {
+  color: #d93f44;
+}
+
+.project-payments__bar {
+  height: 6px;
+  margin: 0.75rem 0 0.25rem;
+  border-radius: 999px;
+  background: #efedea;
+  overflow: hidden;
+}
+
+.project-payments__bar div {
+  height: 100%;
+  background: #1f8a5b;
+}
+
+.project-payments__list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.project-payments__item {
+  border: 1px solid #ececef;
+  border-radius: 0.75rem;
+  padding: 0.75rem 0.85rem;
+}
+
+.project-payments__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.project-payments__name {
+  margin: 0;
+  font-weight: 700;
+}
+
+.project-payments__name span {
+  font-weight: 500;
+  color: #8a8a92;
+}
+
+.project-payments__meta {
+  margin: 0.15rem 0 0;
+  font-size: 0.78rem;
+  color: #8a8a92;
+}
+
+.project-payments__right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.project-payments__receive {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+  padding-top: 0.7rem;
+  border-top: 1px dashed #ececef;
+}
+
+.project-payments__receive-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* In the Edit drawer each milestone takes two lines: name, then %, amount, date, remove. */
+.project-schedule--compact .project-schedule__row {
+  grid-template-columns: 5.5rem minmax(0, 1fr) minmax(0, 1.3fr) 5.5rem;
+  grid-template-areas:
+    'name name name name'
+    'pct amount date action';
+  padding: 0.55rem;
+  border: 1px solid #ececef;
+  border-radius: 0.65rem;
+}
+
+.project-schedule--compact .project-schedule__row > input:first-child {
+  grid-area: name;
+}
+
+.project-schedule--compact .project-schedule__pct {
+  grid-area: pct;
+}
+
+.project-schedule--compact .project-schedule__amount {
+  grid-area: amount;
+}
+
+.project-schedule--compact .project-schedule__row > input[type='date'] {
+  grid-area: date;
+}
+
+.project-schedule--compact .project-schedule__remove,
+.project-schedule--compact .project-schedule__received {
+  grid-area: action;
+}

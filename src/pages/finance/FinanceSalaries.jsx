@@ -18,6 +18,7 @@ import './finance.css'
 function FinanceSalaries() {
   const { employees } = useLeads()
   const { items: payments, create, remove } = useCrm('salary-payments')
+  const salariesApi = useCrm('employee-salaries')
   const confirm = useConfirm()
   const [month, setMonth] = useState(currentMonth())
 
@@ -26,13 +27,26 @@ function FinanceSalaries() {
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
+  // Fixed-salary form: salaryFor is the employee being edited; salaryRecord is their existing row, if any.
+  const [salaryFor, setSalaryFor] = useState(null)
+  const [salaryForm, setSalaryForm] = useState({ amount: '', note: '' })
+  const [salaryError, setSalaryError] = useState('')
+  const [salarySaving, setSalarySaving] = useState(false)
+
   const activeEmployees = useMemo(
     () => employees.filter((e) => (e.status || 'Active') !== 'Inactive').sort((a, b) => (a.name || '').localeCompare(b.name || '')),
     [employees]
   )
   const employeeName = (id) => employees.find((e) => e.id === id)?.name ?? 'Former employee'
 
-  // The most recent amount paid to each employee, used as their usual monthly salary.
+  // Each employee's fixed monthly salary, as set on this page.
+  const fixedSalary = useMemo(() => {
+    const map = {}
+    salariesApi.items.forEach((r) => { map[r.employeeId] = r })
+    return map
+  }, [salariesApi.items])
+
+  // The most recent amount paid to each employee: the fallback when no fixed salary is set.
   const lastAmount = useMemo(() => {
     const latest = {}
     ;[...payments]
@@ -41,13 +55,16 @@ function FinanceSalaries() {
     return latest
   }, [payments])
 
+  const usualFor = (id) => (fixedSalary[id] ? amountOf(fixedSalary[id]) : lastAmount[id])
+
   const paidThisMonth = useMemo(() => {
     const map = {}
     payments.filter((p) => p.month === month).forEach((p) => { map[p.employeeId] = p })
     return map
   }, [payments, month])
 
-  const rows = activeEmployees.map((e) => ({ employee: e, payment: paidThisMonth[e.id], usual: lastAmount[e.id] }))
+  const rows = activeEmployees.map((e) => ({ employee: e, payment: paidThisMonth[e.id], usual: usualFor(e.id), fixed: fixedSalary[e.id] }))
+  const monthlyPayroll = rows.reduce((acc, r) => acc + (r.fixed ? amountOf(r.fixed) : 0), 0)
   const paidTotal = Object.values(paidThisMonth).reduce((acc, p) => acc + amountOf(p), 0)
   const pendingRows = rows.filter((r) => !r.payment)
   const pendingEstimate = pendingRows.reduce((acc, r) => acc + (r.usual || 0), 0)
@@ -59,7 +76,8 @@ function FinanceSalaries() {
 
   function openPay(employee) {
     setPayFor(employee)
-    setForm({ amount: lastAmount[employee.id] ? String(lastAmount[employee.id]) : '', paidOn: todayISO(), paymentMode: 'Bank Transfer', note: '' })
+    const usual = usualFor(employee.id)
+    setForm({ amount: usual ? String(usual) : '', paidOn: todayISO(), paymentMode: 'Bank Transfer', note: '' })
     setError('')
   }
 
@@ -82,6 +100,47 @@ function FinanceSalaries() {
     }
   }
 
+  function openSalary(employee) {
+    const existing = fixedSalary[employee.id]
+    setSalaryFor(employee)
+    setSalaryForm({ amount: existing ? String(existing.amount) : '', note: existing?.note || '' })
+    setSalaryError('')
+  }
+
+  async function saveSalary(e) {
+    e.preventDefault()
+    const amount = Number(salaryForm.amount)
+    if (!(amount > 0)) {
+      setSalaryError('Enter the monthly salary.')
+      return
+    }
+    setSalarySaving(true)
+    setSalaryError('')
+    try {
+      const existing = fixedSalary[salaryFor.id]
+      const body = { employeeId: salaryFor.id, employeeName: salaryFor.name, amount, note: salaryForm.note }
+      if (existing) await salariesApi.update(existing.id, body)
+      else await salariesApi.create(body)
+      setSalaryFor(null)
+    } catch (err) {
+      setSalaryError(err.message || 'Could not save.')
+    } finally {
+      setSalarySaving(false)
+    }
+  }
+
+  async function removeSalary(employee) {
+    const existing = fixedSalary[employee.id]
+    if (!existing) return
+    const ok = await confirm({
+      title: 'Remove this salary?',
+      message: `${employee.name}'s monthly salary of ${inr(existing.amount)} will be removed. Salaries already paid stay in the history.`,
+      confirmLabel: 'Remove',
+      tone: 'danger',
+    })
+    if (ok) await salariesApi.remove(existing.id)
+  }
+
   async function undo(payment) {
     const ok = await confirm({
       title: 'Remove this salary payment?',
@@ -99,19 +158,20 @@ function FinanceSalaries() {
       </PageHeader>
 
       <div className="insights-tiles">
+        <StatTile label="Monthly Payroll" value={inr(monthlyPayroll)} />
         <StatTile label={`Paid · ${monthLabel(month, true)}`} value={inr(paidTotal)} />
         <StatTile label="Employees Paid" value={`${rows.length - pendingRows.length} of ${rows.length}`} />
         <StatTile label="Still to Pay (estimate)" value={inr(pendingEstimate)} />
       </div>
 
-      <Section title={`Payroll · ${monthLabel(month)}`} subtitle="The amount is filled in from each employee's last salary; change it before paying if needed">
+      <Section title={`Payroll · ${monthLabel(month)}`} subtitle="Set each employee's monthly salary once; Pay Salary fills it in and you can change it before paying">
         <div className="data-table-wrap__scroll">
           <table className="data-table">
             <thead>
               <tr>
                 <th>Employee</th>
                 <th>Role</th>
-                <th className="is-num">Usual Salary</th>
+                <th className="is-num">Monthly Salary</th>
                 <th>Status</th>
                 <th>Paid On</th>
                 <th className="is-num">Amount Paid</th>
@@ -119,11 +179,23 @@ function FinanceSalaries() {
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ employee, payment, usual }) => (
+              {rows.map(({ employee, payment, fixed }) => (
                 <tr key={employee.id}>
                   <td className="data-table__primary">{employee.name}</td>
                   <td className="data-table__muted">{employee.role || '—'}</td>
-                  <td className="is-num data-table__muted">{usual ? inr(usual) : '—'}</td>
+                  <td className="is-num">
+                    {fixed ? (
+                      <div className="finance-salary-cell">
+                        <span className="data-table__strong">{inr(fixed.amount)}</span>
+                        <span className="finance-salary-cell__actions">
+                          <button type="button" className="data-table__link" onClick={() => openSalary(employee)}>Edit</button>
+                          <button type="button" className="data-table__link hr-row-actions__delete" onClick={() => removeSalary(employee)}>Remove</button>
+                        </span>
+                      </div>
+                    ) : (
+                      <button type="button" className="data-table__link" onClick={() => openSalary(employee)}>+ Add salary</button>
+                    )}
+                  </td>
                   <td>{payment ? <Badge tone="soft">Paid</Badge> : <Badge tone="warning">Not paid</Badge>}</td>
                   <td className="data-table__muted">
                     {payment ? [fmtDate(payment.paidOn, { day: 'numeric', month: 'short' }), payment.paymentMode].filter(Boolean).join(' · ') : '—'}
@@ -202,6 +274,45 @@ function FinanceSalaries() {
             <input value={form.note} onChange={(e) => setForm((p) => ({ ...p, note: e.target.value }))} placeholder="Optional, e.g. includes ₹2,000 bonus" />
           </div>
           {error && <p className="field__error">{error}</p>}
+        </form>
+      </Drawer>
+
+      <Drawer
+        open={!!salaryFor}
+        onClose={() => setSalaryFor(null)}
+        title={salaryFor ? `${fixedSalary[salaryFor.id] ? 'Edit' : 'Add'} Salary · ${salaryFor.name}` : 'Salary'}
+        footer={
+          <>
+            <button className="btn btn--ghost btn--block" onClick={() => setSalaryFor(null)}>Cancel</button>
+            <button type="submit" form="fixed-salary-form" className="btn btn--primary btn--block" disabled={salarySaving}>
+              {salarySaving ? 'Saving…' : 'Save Salary'}
+            </button>
+          </>
+        }
+      >
+        <form id="fixed-salary-form" onSubmit={saveSalary} noValidate>
+          <div className="field">
+            <label>Monthly Salary (₹)<span className="required">*</span></label>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={salaryForm.amount}
+              onChange={(e) => setSalaryForm((p) => ({ ...p, amount: e.target.value }))}
+              placeholder="e.g. 25000"
+              autoFocus
+            />
+          </div>
+          <div className="field">
+            <label>Note</label>
+            <input
+              value={salaryForm.note}
+              onChange={(e) => setSalaryForm((p) => ({ ...p, note: e.target.value }))}
+              placeholder="Optional, e.g. CTC 3 LPA, revised Jan 2027"
+            />
+          </div>
+          <p className="finance-tile__hint">This is used to fill in Pay Salary each month. Changing it doesn't affect salaries already paid.</p>
+          {salaryError && <p className="field__error">{salaryError}</p>}
         </form>
       </Drawer>
     </div>

@@ -88,3 +88,16 @@
   color: #6448f4;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
+
+.finance-salary-cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.15rem;
+}
+
+.finance-salary-cell__actions {
+  display: inline-flex;
+  gap: 0.6rem;
+  font-size: 0.78rem;
+}

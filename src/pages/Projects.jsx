@@ -9,59 +9,48 @@ import { useLeads } from '../context/LeadsContext.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useConfirm } from '../components/common/ConfirmProvider.jsx'
 import Drawer from '../components/common/Drawer.jsx'
-import { SearchIcon, ProjectsIcon, TrendUpIcon, CheckCircleIcon, FlagIcon, PlusIcon } from '../components/icons/Icons.jsx'
+import { SearchIcon, ProjectsIcon, TrendUpIcon, CheckCircleIcon, FlagIcon, PlusIcon, BudgetIcon } from '../components/icons/Icons.jsx'
+import ProjectFields from './ProjectFields.jsx'
+import { changeProject, emptyProject, formToProject, inrAmount, projectToForm, validateProject } from './projectForm.js'
 
-const PROJECT_STATUSES = ['Planning', 'Active', 'On Hold', 'Completed', 'Cancelled']
-const emptyEdit = { name: '', client: '', manager: '', startDate: '', endDate: '', progress: 0, amount: '', status: 'Active' }
 import '../components/common/PageHeader.css'
 import '../components/common/DataTable.css'
+import '../components/common/Form.css'
 import './Projects.css'
 
 function Projects() {
   const { items: projects, update: updateProject, remove: removeProject } = useCrm('projects')
-  const { items: companies } = useCrm('companies')
-  const { employees } = useLeads()
+  const { employees, leads } = useLeads()
   const { user } = useAuth()
   const isManager = user?.role === 'sales-manager'
   const confirm = useConfirm()
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState(null)
-  const [editForm, setEditForm] = useState(emptyEdit)
+  const [editForm, setEditForm] = useState(emptyProject)
+  const [editErrors, setEditErrors] = useState({})
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
   function openEdit(p) {
     setEditing(p)
-    setEditForm({
-      name: p.name ?? '',
-      client: p.client ?? '',
-      manager: p.manager ?? '',
-      startDate: p.startDate ?? '',
-      endDate: p.endDate ?? '',
-      progress: p.progress ?? 0,
-      amount: p.amount ?? '',
-      status: p.status ?? 'Active',
-    })
+    setEditForm(projectToForm(p, leads))
+    setEditErrors({})
     setError('')
   }
 
   function setEdit(key, value) {
-    setEditForm((prev) => ({ ...prev, [key]: value }))
+    setEditForm((prev) => changeProject(prev, key, value))
     setError('')
   }
 
   async function saveEdit(e) {
     e.preventDefault()
-    if (!editForm.name.trim()) return setError('Project name is required.')
-    if (!editForm.client) return setError('Select a client company.')
-    if (!editForm.manager) return setError('Select a project manager.')
+    const errs = validateProject(editForm)
+    setEditErrors(errs)
+    if (Object.keys(errs).length) return
     setSaving(true)
     try {
-      await updateProject(editing.id, {
-        ...editForm,
-        name: editForm.name.trim(),
-        progress: Math.min(100, Math.max(0, Number(editForm.progress) || 0)),
-      })
+      await updateProject(editing.id, formToProject(editForm))
       setEditing(null)
     } catch (err) {
       setError(err.message || 'Could not save the project.')
@@ -90,7 +79,10 @@ function Projects() {
     const avgProgress = projects.length
       ? Math.round(projects.reduce((sum, p) => sum + (p.progress ?? 0), 0) / projects.length)
       : 0
-    return { total: projects.length, active, completed, avgProgress }
+    const completedValue = projects
+      .filter((p) => p.status === 'Completed')
+      .reduce((sum, p) => sum + (Number(String(p.amount ?? '').replace(/[^\d.]/g, '')) || 0), 0)
+    return { total: projects.length, active, completed, avgProgress, completedValue }
   }, [projects])
 
   const filteredProjects = useMemo(() => {
@@ -98,9 +90,9 @@ function Projects() {
     if (!q) return projects
     return projects.filter(
       (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.client.toLowerCase().includes(q) ||
-        p.manager.toLowerCase().includes(q)
+        (p.name || '').toLowerCase().includes(q) ||
+        (p.client || '').toLowerCase().includes(q) ||
+        (p.manager || '').toLowerCase().includes(q)
     )
   }, [projects, search])
 
@@ -117,6 +109,7 @@ function Projects() {
         <KpiCard label="Active" value={stats.active} icon={FlagIcon} accent="#eda100" />
         <KpiCard label="Completed" value={stats.completed} icon={CheckCircleIcon} accent="#1baf7a" />
         <KpiCard label="Avg. Progress" value={`${stats.avgProgress}%`} icon={TrendUpIcon} accent="#eb6834" />
+        <KpiCard label="Completed Value" value={inrAmount(stats.completedValue)} icon={BudgetIcon} accent="#6448f4" />
       </div>
 
       <div className="data-table-wrap">
@@ -145,6 +138,7 @@ function Projects() {
                 <th>Manager</th>
                 <th>Start Date</th>
                 <th>End Date</th>
+                <th className="is-num">Price</th>
                 <th>Progress</th>
                 <th>Status</th>
                 <th>Actions</th>
@@ -157,7 +151,11 @@ function Projects() {
                   <td className="data-table__muted">{p.client}</td>
                   <td className="data-table__muted">{p.manager}</td>
                   <td className="data-table__muted">{p.startDate}</td>
-                  <td className="data-table__muted">{p.endDate}</td>
+                  <td className="data-table__muted">{p.endDate || '—'}</td>
+                  <td className="is-num data-table__strong">
+                    {inrAmount(p.amount)}
+                    {p.incomeTransactionId && <span className="projects-income-tag" title="Added to Finance as income">✓ in Finance</span>}
+                  </td>
                   <td>
                     <div className="progress-cell">
                       <div className="progress-cell__bar"><div style={{ width: `${p.progress}%` }} /></div>
@@ -200,46 +198,7 @@ function Projects() {
         }
       >
         <form id="edit-project-form" onSubmit={saveEdit} noValidate>
-          <div className="field">
-            <label>Project Name</label>
-            <input value={editForm.name} onChange={(e) => setEdit('name', e.target.value)} />
-          </div>
-          <div className="field">
-            <label>Client Company</label>
-            <select value={editForm.client} onChange={(e) => setEdit('client', e.target.value)}>
-              <option value="">Select company</option>
-              {companies.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
-            </select>
-          </div>
-          <div className="field">
-            <label>Project Manager</label>
-            <select value={editForm.manager} onChange={(e) => setEdit('manager', e.target.value)}>
-              <option value="">Select manager</option>
-              {employees.map((emp) => <option key={emp.id} value={emp.name}>{emp.name}</option>)}
-            </select>
-          </div>
-          <div className="field">
-            <label>Status</label>
-            <select value={editForm.status} onChange={(e) => setEdit('status', e.target.value)}>
-              {[...new Set([editForm.status, ...PROJECT_STATUSES])].map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-          </div>
-          <div className="field">
-            <label>Start Date</label>
-            <input type="date" value={editForm.startDate} onChange={(e) => setEdit('startDate', e.target.value)} />
-          </div>
-          <div className="field">
-            <label>End Date</label>
-            <input type="date" value={editForm.endDate} onChange={(e) => setEdit('endDate', e.target.value)} />
-          </div>
-          <div className="field">
-            <label>Progress %</label>
-            <input type="number" min="0" max="100" value={editForm.progress} onChange={(e) => setEdit('progress', e.target.value)} />
-          </div>
-          <div className="field">
-            <label>Project Amount</label>
-            <input value={editForm.amount} onChange={(e) => setEdit('amount', e.target.value)} placeholder="e.g. ₹5.2L" />
-          </div>
+          <ProjectFields form={editForm} onChange={setEdit} errors={editErrors} leads={leads} employees={employees} compact />
           {error && <p className="field__error">{error}</p>}
         </form>
       </Drawer>

@@ -8,7 +8,7 @@
 /* ---------------- Quick stat chips ---------------- */
 .projects-stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 1rem;
 }
 
@@ -81,6 +81,12 @@
   color: #121214;
 }
 
+@media (max-width: 1200px) {
+  .projects-stats {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 @media (max-width: 900px) {
   .projects-stats {
     grid-template-columns: repeat(2, 1fr);
@@ -110,4 +116,47 @@
 
 .projects-error {
   padding: 0.75rem 1.25rem;
+}
+
+/* Shared project form (projectFields.jsx) */
+.project-client-manual {
+  margin-top: 0.5rem;
+}
+
+.project-progress-input {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.project-progress-input input[type='range'] {
+  flex: 1;
+  accent-color: #6448f4;
+  padding: 0;
+}
+
+.project-progress-input input[type='number'] {
+  width: 4.5rem;
+}
+
+.project-income-hint {
+  margin: 0.25rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.6rem;
+  background: #f6f5f3;
+  font-size: 0.8rem;
+  color: #6b6b73;
+}
+
+.project-income-hint.is-on {
+  background: rgba(31, 138, 91, 0.08);
+  color: #1f8a5b;
+  font-weight: 600;
+}
+
+.projects-income-tag {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #1f8a5b;
 }

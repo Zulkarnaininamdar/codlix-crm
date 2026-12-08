@@ -6,6 +6,7 @@ import { useConfirm } from '../../components/common/ConfirmProvider.jsx'
 import { useCrm } from '../../hooks/useCrm.js'
 import { useLeads } from '../../context/LeadsContext.jsx'
 import { Section, StatTile, fmtDate } from '../insights/insightsHelpers.jsx'
+import { TrashIcon } from '../../components/icons/Icons.jsx'
 import { PAYMENT_MODES, amountOf, currentMonth, inr, monthLabel, todayISO } from './financeUtils.js'
 import '../../components/common/PageHeader.css'
 import '../../components/common/Button.css'
@@ -19,6 +20,7 @@ function FinanceSalaries() {
   const { employees } = useLeads()
   const { items: payments, create, remove } = useCrm('salary-payments')
   const salariesApi = useCrm('employee-salaries')
+  const exclusionsApi = useCrm('payroll-exclusions')
   const confirm = useConfirm()
   const [month, setMonth] = useState(currentMonth())
 
@@ -33,10 +35,19 @@ function FinanceSalaries() {
   const [salaryError, setSalaryError] = useState('')
   const [salarySaving, setSalarySaving] = useState(false)
 
-  const activeEmployees = useMemo(
+  // employeeId -> exclusion row, for employees taken off this page.
+  const excluded = useMemo(() => {
+    const map = {}
+    exclusionsApi.items.forEach((x) => { map[x.employeeId] = x })
+    return map
+  }, [exclusionsApi.items])
+
+  const sortedEmployees = useMemo(
     () => employees.filter((e) => (e.status || 'Active') !== 'Inactive').sort((a, b) => (a.name || '').localeCompare(b.name || '')),
     [employees]
   )
+  const activeEmployees = sortedEmployees.filter((e) => !excluded[e.id])
+  const removedEmployees = sortedEmployees.filter((e) => excluded[e.id])
   const employeeName = (id) => employees.find((e) => e.id === id)?.name ?? 'Former employee'
 
   // Each employee's fixed monthly salary, as set on this page.
@@ -65,7 +76,8 @@ function FinanceSalaries() {
 
   const rows = activeEmployees.map((e) => ({ employee: e, payment: paidThisMonth[e.id], usual: usualFor(e.id), fixed: fixedSalary[e.id] }))
   const monthlyPayroll = rows.reduce((acc, r) => acc + (r.fixed ? amountOf(r.fixed) : 0), 0)
-  const paidTotal = Object.values(paidThisMonth).reduce((acc, p) => acc + amountOf(p), 0)
+  // Totals cover payroll employees only; a removed employee's past payments stay in the history below.
+  const paidTotal = rows.reduce((acc, r) => acc + (r.payment ? amountOf(r.payment) : 0), 0)
   const pendingRows = rows.filter((r) => !r.payment)
   const pendingEstimate = pendingRows.reduce((acc, r) => acc + (r.usual || 0), 0)
 
@@ -141,6 +153,21 @@ function FinanceSalaries() {
     if (ok) await salariesApi.remove(existing.id)
   }
 
+  async function removeFromPayroll(employee) {
+    const ok = await confirm({
+      title: 'Remove from payroll?',
+      message: `${employee.name} will no longer be listed on the Salaries page. Their login and CRM account are not touched, past salary payments stay in the history, and you can add them back any time.`,
+      confirmLabel: 'Remove',
+      tone: 'danger',
+    })
+    if (ok) await exclusionsApi.create({ employeeId: employee.id, employeeName: employee.name })
+  }
+
+  async function addBackToPayroll(employee) {
+    const row = excluded[employee.id]
+    if (row) await exclusionsApi.remove(row.id)
+  }
+
   async function undo(payment) {
     const ok = await confirm({
       title: 'Remove this salary payment?',
@@ -202,18 +229,40 @@ function FinanceSalaries() {
                   </td>
                   <td className="is-num data-table__strong">{payment ? inr(payment.amount) : '—'}</td>
                   <td>
-                    {payment ? (
-                      <button type="button" className="data-table__link hr-row-actions__delete" onClick={() => undo(payment)}>Undo</button>
-                    ) : (
-                      <button type="button" className="btn btn--primary btn--sm" onClick={() => openPay(employee)}>Pay Salary</button>
-                    )}
+                    <div className="finance-row-actions">
+                      {payment ? (
+                        <button type="button" className="data-table__link hr-row-actions__delete" onClick={() => undo(payment)}>Undo</button>
+                      ) : (
+                        <button type="button" className="btn btn--primary btn--sm" onClick={() => openPay(employee)}>Pay Salary</button>
+                      )}
+                      <button
+                        type="button"
+                        className="finance-icon-btn"
+                        onClick={() => removeFromPayroll(employee)}
+                        title="Remove from payroll"
+                        aria-label={`Remove ${employee.name} from payroll`}
+                      >
+                        <TrashIcon />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {rows.length === 0 && <div className="data-table__empty">No employees yet.</div>}
+          {rows.length === 0 && <div className="data-table__empty">No employees on payroll.</div>}
         </div>
+        {removedEmployees.length > 0 && (
+          <div className="finance-removed">
+            <span className="finance-removed__label">Removed from payroll:</span>
+            {removedEmployees.map((e) => (
+              <span key={e.id} className="finance-removed__chip">
+                {e.name}
+                <button type="button" className="data-table__link" onClick={() => addBackToPayroll(e)}>Add back</button>
+              </span>
+            ))}
+          </div>
+        )}
       </Section>
 
       <Section title="Salary History" subtitle="Every salary payment, newest first">

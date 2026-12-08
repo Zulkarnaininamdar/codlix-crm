@@ -101,3 +101,58 @@
   gap: 0.6rem;
   font-size: 0.78rem;
 }
+
+.finance-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.finance-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid #ececef;
+  border-radius: 0.55rem;
+  background: #fff;
+  color: #a3a3ab;
+  cursor: pointer;
+}
+
+.finance-icon-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.finance-icon-btn:hover {
+  color: #d93f44;
+  border-color: rgba(217, 63, 68, 0.35);
+  background: rgba(217, 63, 68, 0.05);
+}
+
+.finance-removed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  font-size: 0.82rem;
+}
+
+.finance-removed__label {
+  color: #8a8a92;
+  font-weight: 600;
+}
+
+.finance-removed__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px dashed #dcdce0;
+  border-radius: 999px;
+  color: #55555c;
+}

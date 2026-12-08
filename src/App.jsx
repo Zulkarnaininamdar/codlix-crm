@@ -51,6 +51,9 @@ import LeadFinderSettings from './pages/leadfinder/LeadFinderSettings.jsx'
 import CallingDashboard from './pages/calling/CallingDashboard.jsx'
 import CallingHistory from './pages/calling/CallingHistory.jsx'
 import CallingAdminReport from './pages/calling/CallingAdminReport.jsx'
+import FinanceOverview from './pages/finance/FinanceOverview.jsx'
+import FinanceTransactions from './pages/finance/FinanceTransactions.jsx'
+import FinanceSalaries from './pages/finance/FinanceSalaries.jsx'
 import './App.css'
 
 function App() {
@@ -97,6 +100,10 @@ function App() {
             <Route path="/website-leads" element={<WebsiteLeads />} />
             <Route path="/clients" element={<Clients />} />
             <Route path="/clients/:id" element={<ClientDetails />} />
+
+            <Route path="/finance" element={<FinanceOverview />} />
+            <Route path="/finance/transactions" element={<FinanceTransactions />} />
+            <Route path="/finance/salaries" element={<FinanceSalaries />} />
 
             <Route path="/projects" element={<Projects />} />
             <Route path="/projects/new" element={<ProjectNew />} />

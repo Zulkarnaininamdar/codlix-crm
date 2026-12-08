@@ -48,6 +48,10 @@ function AppLayout() {
     return <Navigate to="/dashboard" replace />
   }
 
+  if (location.pathname.startsWith('/finance') && user.role !== 'sales-manager') {
+    return <Navigate to="/dashboard" replace />
+  }
+
   if (location.pathname.startsWith('/insights') && user.role !== 'sales-manager') {
     return <Navigate to="/dashboard" replace />
   }

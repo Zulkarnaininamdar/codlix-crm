@@ -17,6 +17,7 @@ import {
   TrendUpIcon,
   SettingsIcon,
   PhoneIcon,
+  BudgetIcon,
 } from '../icons/Icons.jsx'
 
 export const navConfig = [
@@ -61,6 +62,16 @@ export const salesManagerNavConfig = [
   { type: 'link', label: 'Projects', path: '/projects', icon: ProjectsIcon },
   { type: 'link', label: 'Website Leads', path: '/website-leads', icon: GlobeIcon },
   { type: 'link', label: 'Clients', path: '/clients', icon: ClientsIcon },
+  {
+    type: 'group',
+    label: 'Finance',
+    icon: BudgetIcon,
+    children: [
+      { label: 'Overview', path: '/finance', icon: AnalyticsIcon, end: true },
+      { label: 'Expenses & Income', path: '/finance/transactions', icon: BudgetIcon },
+      { label: 'Salaries', path: '/finance/salaries', icon: EmployeesIcon },
+    ],
+  },
   {
     type: 'group',
     label: 'Website Insights',

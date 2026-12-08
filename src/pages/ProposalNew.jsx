@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import PageHeader from '../components/common/PageHeader.jsx'
 import Badge from '../components/common/Badge.jsx'
 import { statusTone } from '../components/common/statusTone.js'
@@ -39,6 +39,7 @@ function emptyItem() {
 }
 
 const initialForm = {
+  leadId: '',
   company: '',
   service: '',
   createdBy: '',
@@ -46,17 +47,32 @@ const initialForm = {
 }
 
 const requiredFields = [
-  { key: 'company', label: 'Client company' },
+  { key: 'company', label: 'Lead' },
   { key: 'service', label: 'Proposal title' },
   { key: 'createdBy', label: 'Created by' },
 ]
 
 function ProposalNew() {
   const navigate = useNavigate()
-  const { employees } = useLeads()
-  const { items: companies } = useCrm('companies')
+  const { employees, leads } = useLeads()
   const { create: saveProposal } = useCrm('proposals')
-  const [form, setForm] = useState(initialForm)
+  const [searchParams] = useSearchParams()
+  const sortedLeads = useMemo(
+    () => [...leads].sort((a, b) => (a.company || '').localeCompare(b.company || '')),
+    [leads]
+  )
+  // /proposals/new?leadId=... opens the form with that lead already chosen.
+  const [form, setForm] = useState(() => ({ ...initialForm, leadId: searchParams.get('leadId') || '' }))
+  const selectedLead = leads.find((l) => l.id === form.leadId)
+  // The lead list loads asynchronously, so a lead preselected from the URL gets its company once it arrives.
+  if (selectedLead && form.company !== selectedLead.company) {
+    setForm((prev) => ({ ...prev, company: selectedLead.company || '' }))
+  }
+
+  function chooseLead(leadId) {
+    const lead = leads.find((l) => l.id === leadId)
+    setForm((prev) => ({ ...prev, leadId, company: lead?.company || '' }))
+  }
   const [items, setItems] = useState([emptyItem()])
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
@@ -97,7 +113,7 @@ function ProposalNew() {
   async function handleSubmit(e) {
     e.preventDefault()
     const nextErrors = {}
-    if (!form.company.trim()) nextErrors.company = 'Select a client company.'
+    if (!form.company.trim()) nextErrors.company = 'Select a lead.'
     if (!form.service.trim()) nextErrors.service = 'Give this proposal a title.'
     if (!form.createdBy.trim()) nextErrors.createdBy = 'Select who is creating this proposal.'
     if (validItemCount === 0) nextErrors.items = 'Add at least one line item with a service and price.'
@@ -109,6 +125,7 @@ function ProposalNew() {
     try {
       await saveProposal({
         company: form.company,
+        leadId: form.leadId || undefined,
         service: form.service,
         amount: currency(grandTotal),
         createdBy: form.createdBy,
@@ -151,11 +168,13 @@ function ProposalNew() {
               </h3>
               <div className="form-grid">
                 <div className="field">
-                  <label>Client Company<span className="required">*</span></label>
-                  <select value={form.company} onChange={(e) => set('company', e.target.value)}>
-                    <option value="">Select company</option>
-                    {companies.map((c) => (
-                      <option key={c.id} value={c.name}>{c.name}</option>
+                  <label>Lead<span className="required">*</span></label>
+                  <select value={form.leadId} onChange={(e) => chooseLead(e.target.value)}>
+                    <option value="">Select lead</option>
+                    {sortedLeads.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.company}{l.contactName && l.contactName !== l.company ? ` — ${l.contactName}` : ''}{l.city ? ` (${l.city})` : ''}
+                      </option>
                     ))}
                   </select>
                   {errors.company && <span className="field__error">{errors.company}</span>}

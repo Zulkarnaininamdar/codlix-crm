@@ -108,7 +108,7 @@ function LeadDetailView({ lead, employees }) {
   const proposalsApi = useCrm('proposals')
   const leadFollowUps = followUpsApi.items
   const leadMeetings = meetingsApi.items
-  const leadProposals = proposalsApi.items.filter((p) => p.company === lead.company)
+  const leadProposals = proposalsApi.items.filter((p) => p.leadId === lead.id || (!p.leadId && p.company === lead.company))
   const [noteDraft, setNoteDraft] = useState(lead?.notes ?? '')
   const [noteSaved, setNoteSaved] = useState(false)
   const [dealDetailsOpen, setDealDetailsOpen] = useState(true)

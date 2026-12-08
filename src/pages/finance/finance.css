@@ -156,3 +156,7 @@
   border-radius: 999px;
   color: #55555c;
 }
+
+.finance-row--muted td {
+  opacity: 0.6;
+}

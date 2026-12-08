@@ -5,6 +5,7 @@ import Drawer from '../../components/common/Drawer.jsx'
 import Badge from '../../components/common/Badge.jsx'
 import { useConfirm } from '../../components/common/ConfirmProvider.jsx'
 import { useCrm } from '../../hooks/useCrm.js'
+import AutopaySection from './AutopaySection.jsx'
 import { PlusIcon } from '../../components/icons/Icons.jsx'
 import { Section, StatTile, fmtDate } from '../insights/insightsHelpers.jsx'
 import {
@@ -30,7 +31,7 @@ function emptyForm(type = 'expense') {
 }
 
 function FinanceTransactions() {
-  const { items, create, update, remove } = useCrm('finance-transactions')
+  const { items, create, update, remove, reload } = useCrm('finance-transactions')
   const confirm = useConfirm()
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -158,6 +159,8 @@ function FinanceTransactions() {
         <StatTile label={filtered ? 'Money Added (filtered)' : 'Money Added'} value={inr(totals.capital)} />
       </div>
 
+      <AutopaySection onPosted={reload} />
+
       <Section
         title="All Entries"
         subtitle="Salaries are recorded on the Salaries page and are not listed here"
@@ -211,7 +214,10 @@ function FinanceTransactions() {
                       <Badge tone={t.type === 'income' ? 'soft' : t.type === 'capital' ? 'outline' : 'neutral'}>{TYPE_LABELS[t.type] ?? t.type}</Badge>
                     </td>
                     <td className="data-table__primary">{t.category || '—'}</td>
-                    <td className="data-table__secondary">{t.description || '—'}</td>
+                    <td className="data-table__secondary">
+                      {t.description || '—'}
+                      {t.autopayId && <> <Badge tone="outline">Autopay</Badge></>}
+                    </td>
                     <td className="data-table__muted">{t.paymentMode || '—'}</td>
                     <td className={`is-num data-table__strong ${incoming ? 'finance-positive' : 'finance-negative'}`}>
                       {incoming ? '+' : '−'}{inr(t.amount)}

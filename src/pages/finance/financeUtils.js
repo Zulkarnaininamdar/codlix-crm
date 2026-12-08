@@ -1,6 +1,7 @@
 // Shared helpers for the Finance pages (sales manager only).
 
 export const EXPENSE_CATEGORIES = [
+  'AI Tools & Subscriptions',
   'Rent',
   'Utilities (Electricity, Internet, Phone)',
   'Marketing & Ads',
@@ -89,4 +90,38 @@ export function summarize(transactions, salaries, month) {
     profit: income - expenses - salary,
     balance: capital + income - expenses - salary,
   }
+}
+
+export const FREQUENCY_LABELS = { monthly: 'Monthly', yearly: 'Yearly' }
+
+function clampedDate(year, month, day) {
+  // month is 1-12; clamp the day to the month's last day (31st -> 30th/28th), like the backend.
+  const last = new Date(year, month, 0).getDate()
+  return `${year}-${String(month).padStart(2, '0')}-${String(Math.min(day, last)).padStart(2, '0')}`
+}
+
+/**
+ * The next autopay date not yet recorded, mirroring backend/finance.py due_periods():
+ * monthly on the start date's day each month, yearly on the start date each year.
+ */
+export function nextAutopayDate(rec) {
+  if (!rec?.startDate) return null
+  const [sy, sm, sd] = rec.startDate.slice(0, 10).split('-').map(Number)
+  const posted = new Set(rec.postedPeriods || [])
+  let y = sy
+  let m = sm
+  for (let i = 0; i < 600; i += 1) {
+    const yearly = rec.frequency === 'yearly'
+    const period = yearly ? String(y) : `${y}-${String(m).padStart(2, '0')}`
+    if (!posted.has(period)) return clampedDate(y, yearly ? sm : m, sd)
+    if (yearly) y += 1
+    else if (m === 12) { m = 1; y += 1 } else m += 1
+  }
+  return null
+}
+
+/** Monthly cost of an autopay: a yearly plan is spread over 12 months. */
+export function monthlyCost(rec) {
+  const amount = Number(rec?.amount) || 0
+  return rec?.frequency === 'yearly' ? amount / 12 : amount
 }

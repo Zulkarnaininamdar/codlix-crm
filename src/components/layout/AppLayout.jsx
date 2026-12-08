@@ -52,12 +52,12 @@ function AppLayout() {
     return <Navigate to="/dashboard" replace />
   }
 
-  if (location.pathname.startsWith('/leadfinder/settings') && user.role !== 'sales-manager') {
-    return <Navigate to="/leadfinder" replace />
-  }
-
-  if (location.pathname.startsWith('/calling/admin-report') && user.role !== 'sales-manager') {
-    return <Navigate to="/calling" replace />
+  // Calling and Lead Finder AI are sales-manager tools; executives don't see them.
+  if (
+    (location.pathname.startsWith('/leadfinder') || location.pathname.startsWith('/calling')) &&
+    user.role !== 'sales-manager'
+  ) {
+    return <Navigate to="/dashboard" replace />
   }
 
   function handleMenuClick() {

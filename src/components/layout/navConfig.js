@@ -27,6 +27,10 @@ export const navConfig = [
   { type: 'link', label: 'Calendar', path: '/calendar', icon: CalendarIcon },
   { type: 'link', label: 'Proposals', path: '/proposals', icon: ProposalsIcon },
   { type: 'link', label: 'Sales Tracker', path: '/sales-tracker', icon: TrendUpIcon },
+]
+
+// Calling and Lead Finder AI are for sales managers only; executives don't see them.
+const managerToolsNavConfig = [
   {
     type: 'group',
     label: 'Calling',
@@ -52,6 +56,7 @@ export const navConfig = [
 // Projects, clients and website enquiries are managed by sales managers only.
 export const salesManagerNavConfig = [
   ...navConfig,
+  ...managerToolsNavConfig,
   { type: 'link', label: 'Calling Reports', path: '/calling/admin-report', icon: PhoneIcon },
   { type: 'link', label: 'Projects', path: '/projects', icon: ProjectsIcon },
   { type: 'link', label: 'Website Leads', path: '/website-leads', icon: GlobeIcon },

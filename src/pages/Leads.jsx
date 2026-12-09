@@ -19,6 +19,7 @@ import {
   ContactsIcon,
   FollowupsIcon,
   SalesIcon,
+  CalendarIcon,
 } from '../components/icons/Icons.jsx'
 import '../components/common/PageHeader.css'
 import '../components/common/Button.css'
@@ -45,6 +46,16 @@ const columns = [
   { key: 'action', label: 'Action', sortable: false },
 ]
 
+const DATE_PRESETS = [
+  { value: '', label: 'Any time' },
+  { value: 'today', label: 'Today' },
+  { value: 'yesterday', label: 'Yesterday' },
+  { value: '7', label: 'Last 7 days' },
+  { value: '30', label: 'Last 30 days' },
+  { value: 'month', label: 'This month' },
+  { value: 'custom', label: 'Custom range…' },
+]
+
 function localISO(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
@@ -61,6 +72,7 @@ function withinDateFilter(lead, { date, from, to }) {
     return localISO(d)
   }
   if (date === 'today' && created !== localISO(today)) return false
+  if (date === 'yesterday' && created !== daysAgo(1)) return false
   if (date === '7' && created < daysAgo(6)) return false
   if (date === '30' && created < daysAgo(29)) return false
   if (date === 'month' && created.slice(0, 7) !== localISO(today).slice(0, 7)) return false
@@ -96,7 +108,10 @@ function Leads() {
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState(() => new Set())
 
-  const activeFilterCount = Object.values(filters).filter(Boolean).length
+  // A custom range counts once, however many of its From/To ends are set.
+  const activeFilterCount =
+    Object.entries(filters).filter(([k, v]) => v && k !== 'from' && k !== 'to' && !(k === 'date' && v === 'custom')).length +
+    (filters.from || filters.to ? 1 : 0)
 
   const cities = useMemo(
     () => Array.from(new Set(rows.map((l) => (l.city || '').trim()).filter(Boolean))).sort(),
@@ -159,7 +174,17 @@ function Leads() {
   const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selected.has(id))
 
   function updateFilter(key, value) {
-    setFilters((prev) => ({ ...prev, [key]: value }))
+    setFilters((prev) => {
+      const next = { ...prev, [key]: value }
+      // Typing a From/To date switches the preset to a custom range so the two never disagree.
+      if ((key === 'from' || key === 'to') && value) next.date = 'custom'
+      return next
+    })
+    setPage(1)
+  }
+
+  function changeDatePreset(value) {
+    setFilters((prev) => ({ ...prev, date: value, ...(value === 'custom' ? {} : { from: '', to: '' }) }))
     setPage(1)
   }
 
@@ -234,6 +259,21 @@ function Leads() {
               value={search}
               onChange={(e) => changeSearch(e.target.value)}
             />
+          </div>
+          <div className={`leads-date${filters.date || filters.from || filters.to ? ' is-active' : ''}`}>
+            <CalendarIcon className="leads-search__icon" />
+            <select aria-label="Created date" value={filters.date} onChange={(e) => changeDatePreset(e.target.value)}>
+              {DATE_PRESETS.map((o) => (
+                <option key={o.value} value={o.value}>{o.value ? o.label : 'Created: any time'}</option>
+              ))}
+            </select>
+            {filters.date === 'custom' && (
+              <>
+                <input type="date" aria-label="Created from" value={filters.from} max={filters.to || undefined} onChange={(e) => updateFilter('from', e.target.value)} />
+                <span className="leads-date__sep">to</span>
+                <input type="date" aria-label="Created to" value={filters.to} min={filters.from || undefined} onChange={(e) => updateFilter('to', e.target.value)} />
+              </>
+            )}
           </div>
           <button className="btn btn--secondary" onClick={() => setDrawerOpen(true)}>
             <FilterIcon /> Filter
@@ -429,12 +469,10 @@ function Leads() {
 
         <div className="field">
           <label>Date created</label>
-          <select value={filters.date} onChange={(e) => updateFilter('date', e.target.value)}>
-            <option value="">Any time</option>
-            <option value="today">Today</option>
-            <option value="7">Last 7 days</option>
-            <option value="30">Last 30 days</option>
-            <option value="month">This month</option>
+          <select value={filters.date} onChange={(e) => changeDatePreset(e.target.value)}>
+            {DATE_PRESETS.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
           </select>
         </div>
 

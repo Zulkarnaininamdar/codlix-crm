@@ -29,10 +29,31 @@ const PIPELINE_FIELDS = [
 const MANUAL_FIELDS = [...CALL_FIELDS, ...PIPELINE_FIELDS]
 const ALL_FIELDS = [{ key: 'leadsGenerated', label: 'Leads Generated' }, ...MANUAL_FIELDS]
 
+function localISO(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 /** Local date (not UTC), so early-morning entries in India land on the right day. */
 function todayISO() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return localISO(new Date())
+}
+
+/**
+ * The (employee, day) pairs a lead counts towards: the day it was created, for whoever created it,
+ * and the day it was assigned, for whoever received it. Leads assigned before the activity log
+ * existed count for their current owner on the day they were created.
+ */
+function leadCredits(lead) {
+  const created = String(lead.createdAt || '').slice(0, 10)
+  const credits = new Set()
+  if (lead.createdBy && created) credits.add(`${lead.createdBy}|${created}`)
+  const assignments = (lead.activity || []).filter((e) => e.type === 'assigned' && e.to && e.at)
+  if (assignments.length) {
+    assignments.forEach((e) => credits.add(`${e.to}|${localISO(new Date(e.at))}`))
+  } else if (lead.assignedTo && created) {
+    credits.add(`${lead.assignedTo}|${created}`)
+  }
+  return credits
 }
 
 function num(v) {
@@ -56,13 +77,11 @@ function SalesTracker() {
 
   const employeeName = (id) => employees.find((e) => e.id === id)?.name ?? id
 
-  // Leads each employee added, per day: "employeeId|YYYY-MM-DD" -> count.
+  // New leads each employee got per day (added by them or assigned to them): "employeeId|YYYY-MM-DD" -> count.
   const leadCounts = useMemo(() => {
     const map = new Map()
     for (const l of leads) {
-      if (!l.createdBy || !l.createdAt) continue
-      const k = `${l.createdBy}|${String(l.createdAt).slice(0, 10)}`
-      map.set(k, (map.get(k) || 0) + 1)
+      for (const k of leadCredits(l)) map.set(k, (map.get(k) || 0) + 1)
     }
     return map
   }, [leads])
@@ -208,7 +227,9 @@ function SalesTracker() {
             <label>Leads Generated</label>
             <div className="tracker-auto">
               <strong>{formLeadsGenerated}</strong>
-              <span>Counted automatically from the leads {editing && editing.employeeId !== user?.employeeId ? 'this executive' : 'you'} added on this date</span>
+              <span>
+                Counted automatically: leads added by or assigned to {editing && editing.employeeId !== user?.employeeId ? 'this executive' : 'you'} on this date
+              </span>
             </div>
           </div>
 

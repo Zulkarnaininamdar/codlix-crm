@@ -102,3 +102,17 @@
     max-width: none;
   }
 }
+
+.leads-company-cell {
+  min-width: 200px;
+  max-width: 300px;
+}
+
+.leads-company-cell .data-table__primary,
+.leads-company-cell .data-table__secondary {
+  white-space: normal;
+}
+
+.leads-created-cell {
+  white-space: nowrap;
+}

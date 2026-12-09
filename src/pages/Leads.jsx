@@ -27,13 +27,13 @@ import '../components/common/Form.css'
 import './Leads.css'
 
 const statuses = ['New', 'Contacted', 'Qualified', 'Meeting', 'Proposal', 'Negotiation', 'Won', 'Lost']
-const sources = ['LinkedIn', 'Cold Email', 'Referral', 'Website', 'WhatsApp']
+const sources = ['LinkedIn', 'Cold Email', 'Referral', 'Website', 'WhatsApp', 'Other']
 const priorities = ['Low', 'Medium', 'High', 'Urgent']
 const priorityRank = { Low: 0, Medium: 1, High: 2, Urgent: 3 }
 const statusRank = Object.fromEntries(statuses.map((s, i) => [s, i]))
 const PAGE_SIZE = 6
 
-const emptyFilters = { status: '', source: '', industry: '', employee: '', priority: '', date: '' }
+const emptyFilters = { status: '', source: '', industry: '', city: '', employee: '', priority: '', date: '', from: '', to: '' }
 
 const columns = [
   { key: 'company', label: 'Company', sortable: true },
@@ -41,24 +41,45 @@ const columns = [
   { key: 'priority', label: 'Priority', sortable: true },
   { key: 'status', label: 'Status', sortable: true },
   { key: 'assignedTo', label: 'Assigned', sortable: false },
+  { key: 'createdAt', label: 'Created', sortable: true },
   { key: 'action', label: 'Action', sortable: false },
 ]
 
-function withinDateFilter(lead, date) {
-  if (!date) return true
-  const created = new Date(lead.createdAt)
-  const now = new Date('2026-09-06')
-  const days = (now - created) / (1000 * 60 * 60 * 24)
-  if (date === '7') return days <= 7
-  if (date === '30') return days <= 30
-  if (date === 'month') return created.getMonth() === now.getMonth() && created.getFullYear() === now.getFullYear()
+function localISO(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** createdAt is stored as "YYYY-MM-DD"; compare as date strings so time zones can't shift a day. */
+function withinDateFilter(lead, { date, from, to }) {
+  const created = (lead.createdAt || '').slice(0, 10)
+  if (!date && !from && !to) return true
+  if (!created) return false
+  const today = new Date()
+  const daysAgo = (n) => {
+    const d = new Date(today)
+    d.setDate(d.getDate() - n)
+    return localISO(d)
+  }
+  if (date === 'today' && created !== localISO(today)) return false
+  if (date === '7' && created < daysAgo(6)) return false
+  if (date === '30' && created < daysAgo(29)) return false
+  if (date === 'month' && created.slice(0, 7) !== localISO(today).slice(0, 7)) return false
+  if (from && created < from) return false
+  if (to && created > to) return false
   return true
+}
+
+function formatCreated(value) {
+  if (!value) return '—'
+  const [y, m, d] = value.slice(0, 10).split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 function compareBy(key) {
   return (a, b) => {
     if (key === 'priority') return priorityRank[a.priority] - priorityRank[b.priority]
     if (key === 'status') return statusRank[a.status] - statusRank[b.status]
+    if (key === 'createdAt') return String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
     return String(a[key]).localeCompare(String(b[key]))
   }
 }
@@ -76,6 +97,11 @@ function Leads() {
   const [selected, setSelected] = useState(() => new Set())
 
   const activeFilterCount = Object.values(filters).filter(Boolean).length
+
+  const cities = useMemo(
+    () => Array.from(new Set(rows.map((l) => (l.city || '').trim()).filter(Boolean))).sort(),
+    [rows]
+  )
 
   const industries = useMemo(
     () => Array.from(new Set(rows.map((l) => l.industry).filter(Boolean))).sort(),
@@ -112,9 +138,10 @@ function Leads() {
         (!filters.status || lead.status === filters.status) &&
         (!filters.source || lead.source === filters.source) &&
         (!filters.industry || lead.industry === filters.industry) &&
+        (!filters.city || (lead.city || '').trim() === filters.city) &&
         (!filters.employee || lead.assignedTo === filters.employee) &&
         (!filters.priority || lead.priority === filters.priority) &&
-        withinDateFilter(lead, filters.date)
+        withinDateFilter(lead, filters)
       )
     })
 
@@ -271,7 +298,7 @@ function Leads() {
                       aria-label={`Select ${lead.company}`}
                     />
                   </td>
-                  <td>
+                  <td className="leads-company-cell">
                     <p className="data-table__primary">{lead.company}</p>
                     <p className="data-table__secondary">{lead.industry}</p>
                   </td>
@@ -303,6 +330,7 @@ function Leads() {
                       <span className="data-table__muted">{employeeName(lead.assignedTo)}</span>
                     )}
                   </td>
+                  <td className="data-table__muted leads-created-cell">{formatCreated(lead.createdAt)}</td>
                   <td>
                     <div className="data-table__actions">
                       <Link to={`/leads/${lead.id}`} className="data-table__link">
@@ -370,6 +398,16 @@ function Leads() {
         </div>
 
         <div className="field">
+          <label>City</label>
+          <select value={filters.city} onChange={(e) => updateFilter('city', e.target.value)}>
+            <option value="">Any city</option>
+            {cities.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="field">
           <label>Employee</label>
           <select value={filters.employee} onChange={(e) => updateFilter('employee', e.target.value)}>
             <option value="">Any employee</option>
@@ -393,10 +431,22 @@ function Leads() {
           <label>Date created</label>
           <select value={filters.date} onChange={(e) => updateFilter('date', e.target.value)}>
             <option value="">Any time</option>
+            <option value="today">Today</option>
             <option value="7">Last 7 days</option>
             <option value="30">Last 30 days</option>
             <option value="month">This month</option>
           </select>
+        </div>
+
+        <div className="form-grid">
+          <div className="field">
+            <label>Created from</label>
+            <input type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => updateFilter('from', e.target.value)} />
+          </div>
+          <div className="field">
+            <label>Created to</label>
+            <input type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => updateFilter('to', e.target.value)} />
+          </div>
         </div>
       </Drawer>
     </div>

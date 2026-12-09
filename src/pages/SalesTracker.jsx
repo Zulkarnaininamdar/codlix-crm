@@ -12,16 +12,27 @@ import '../components/common/DataTable.css'
 import '../components/common/Form.css'
 import './insights/insights.css'
 import './hr/hr.css'
+import './SalesTracker.css'
 
-const FIELDS = [
-  { key: 'leadsGenerated', label: 'Leads Generated' },
-  { key: 'contacted', label: 'Contacted' },
+// Numbers the executive types in. "Leads Generated" is not here: it is counted from the leads table.
+const CALL_FIELDS = [
+  { key: 'contacted', label: 'Contacted', hint: 'Spoke to the lead' },
+  { key: 'busy', label: 'Busy' },
+  { key: 'switchedOff', label: 'Switched Off' },
+  { key: 'notReceived', label: "Didn't Pick Up" },
+  { key: 'notInterested', label: 'Not Interested' },
+]
+const PIPELINE_FIELDS = [
   { key: 'qualified', label: 'Qualified' },
   { key: 'meetings', label: 'Meetings' },
 ]
+const MANUAL_FIELDS = [...CALL_FIELDS, ...PIPELINE_FIELDS]
+const ALL_FIELDS = [{ key: 'leadsGenerated', label: 'Leads Generated' }, ...MANUAL_FIELDS]
 
+/** Local date (not UTC), so early-morning entries in India land on the right day. */
 function todayISO() {
-  return new Date().toISOString().slice(0, 10)
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 function num(v) {
@@ -30,13 +41,13 @@ function num(v) {
 
 function SalesTracker() {
   const { items, create, update, remove } = useCrm('sales-daily-tracker')
-  const { employees } = useLeads()
+  const { leads, employees } = useLeads()
   const { user } = useAuth()
   const isManager = user?.role === 'sales-manager'
 
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(null)
-  const emptyForm = { date: todayISO(), leadsGenerated: 0, contacted: 0, qualified: 0, meetings: 0, note: '' }
+  const emptyForm = { date: todayISO(), note: '', ...Object.fromEntries(MANUAL_FIELDS.map((f) => [f.key, 0])) }
   const [form, setForm] = useState(emptyForm)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -44,6 +55,20 @@ function SalesTracker() {
   const [filterEmployee, setFilterEmployee] = useState('')
 
   const employeeName = (id) => employees.find((e) => e.id === id)?.name ?? id
+
+  // Leads each employee added, per day: "employeeId|YYYY-MM-DD" -> count.
+  const leadCounts = useMemo(() => {
+    const map = new Map()
+    for (const l of leads) {
+      if (!l.createdBy || !l.createdAt) continue
+      const k = `${l.createdBy}|${String(l.createdAt).slice(0, 10)}`
+      map.set(k, (map.get(k) || 0) + 1)
+    }
+    return map
+  }, [leads])
+  const leadsGeneratedFor = (employeeId, date) => leadCounts.get(`${employeeId}|${date}`) || 0
+  const formEmployee = editing?.employeeId ?? user?.employeeId
+  const formLeadsGenerated = leadsGeneratedFor(formEmployee, form.date)
   const todaysOwnRecord = useMemo(
     () => items.find((r) => r.employeeId === user?.employeeId && r.date === todayISO()),
     [items, user]
@@ -51,12 +76,14 @@ function SalesTracker() {
 
   const rows = useMemo(() => {
     const list = filterEmployee ? items.filter((r) => r.employeeId === filterEmployee) : items
-    return [...list].sort((a, b) => (b.date || '').localeCompare(a.date || ''))
-  }, [items, filterEmployee])
+    return list
+      .map((r) => ({ ...r, leadsGenerated: leadCounts.get(`${r.employeeId}|${r.date}`) || 0 }))
+      .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+  }, [items, filterEmployee, leadCounts])
 
   const totals = useMemo(
     () => rows.reduce((acc, r) => {
-      FIELDS.forEach((f) => { acc[f.key] = (acc[f.key] || 0) + num(r[f.key]) })
+      ALL_FIELDS.forEach((f) => { acc[f.key] = (acc[f.key] || 0) + num(r[f.key]) })
       return acc
     }, {}),
     [rows]
@@ -67,11 +94,8 @@ function SalesTracker() {
       setEditing(todaysOwnRecord)
       setForm({
         date: todaysOwnRecord.date,
-        leadsGenerated: todaysOwnRecord.leadsGenerated ?? 0,
-        contacted: todaysOwnRecord.contacted ?? 0,
-        qualified: todaysOwnRecord.qualified ?? 0,
-        meetings: todaysOwnRecord.meetings ?? 0,
         note: todaysOwnRecord.note || '',
+        ...Object.fromEntries(MANUAL_FIELDS.map((f) => [f.key, todaysOwnRecord[f.key] ?? 0])),
       })
     } else {
       setEditing(null)
@@ -87,10 +111,9 @@ function SalesTracker() {
     setError('')
     const body = {
       ...form,
-      leadsGenerated: num(form.leadsGenerated),
-      contacted: num(form.contacted),
-      qualified: num(form.qualified),
-      meetings: num(form.meetings),
+      ...Object.fromEntries(MANUAL_FIELDS.map((f) => [f.key, num(form[f.key])])),
+      // Saved for reference; the page always shows the live count from the leads table.
+      leadsGenerated: formLeadsGenerated,
     }
     try {
       if (editing) await update(editing.id, body)
@@ -109,7 +132,7 @@ function SalesTracker() {
 
   return (
     <div className="insights-page">
-      <PageHeader title="Sales Tracker" subtitle="Daily leads generated, contacted, qualified and meetings per executive">
+      <PageHeader title="Sales Tracker" subtitle="Daily leads, calls and outcomes per executive">
         <button type="button" className="btn btn--primary" onClick={openToday}>
           <PlusIcon /> {todaysOwnRecord ? "Update Today's Numbers" : "Add Today's Numbers"}
         </button>
@@ -117,10 +140,9 @@ function SalesTracker() {
 
       {isManager && (
         <div className="insights-tiles">
-          <StatTile label="Leads Generated" value={fmtNum(totals.leadsGenerated)} />
-          <StatTile label="Contacted" value={fmtNum(totals.contacted)} />
-          <StatTile label="Qualified" value={fmtNum(totals.qualified)} />
-          <StatTile label="Meetings" value={fmtNum(totals.meetings)} />
+          {ALL_FIELDS.map((f) => (
+            <StatTile key={f.key} label={f.label} value={fmtNum(totals[f.key])} />
+          ))}
         </div>
       )}
 
@@ -139,10 +161,7 @@ function SalesTracker() {
               <tr>
                 {isManager && <th>Executive</th>}
                 <th>Date</th>
-                <th>Leads Generated</th>
-                <th>Contacted</th>
-                <th>Qualified</th>
-                <th>Meetings</th>
+                {ALL_FIELDS.map((f) => <th key={f.key}>{f.label}</th>)}
                 <th>Note</th>
                 <th />
               </tr>
@@ -152,10 +171,9 @@ function SalesTracker() {
                 <tr key={r.id}>
                   {isManager && <td className="data-table__primary">{employeeName(r.employeeId)}</td>}
                   <td className="data-table__muted">{fmtDate(r.date, { year: 'numeric', month: 'short', day: 'numeric' })}</td>
-                  <td className="data-table__strong">{num(r.leadsGenerated)}</td>
-                  <td className="data-table__muted">{num(r.contacted)}</td>
-                  <td className="data-table__muted">{num(r.qualified)}</td>
-                  <td className="data-table__muted">{num(r.meetings)}</td>
+                  {ALL_FIELDS.map((f, i) => (
+                    <td key={f.key} className={i === 0 ? 'data-table__strong' : 'data-table__muted'}>{num(r[f.key])}</td>
+                  ))}
                   <td className="data-table__secondary">{r.note || '—'}</td>
                   <td>
                     {(isManager || r.employeeId === user?.employeeId) && (
@@ -186,8 +204,27 @@ function SalesTracker() {
             <label>Date</label>
             <input type="date" value={form.date} onChange={(e) => setForm((p) => ({ ...p, date: e.target.value }))} disabled={!!editing} />
           </div>
+          <div className="field">
+            <label>Leads Generated</label>
+            <div className="tracker-auto">
+              <strong>{formLeadsGenerated}</strong>
+              <span>Counted automatically from the leads {editing && editing.employeeId !== user?.employeeId ? 'this executive' : 'you'} added on this date</span>
+            </div>
+          </div>
+
+          <p className="tracker-group">Calls</p>
           <div className="form-grid">
-            {FIELDS.map((f) => (
+            {CALL_FIELDS.map((f) => (
+              <div className="field" key={f.key}>
+                <label>{f.label}</label>
+                <input type="number" min="0" value={form[f.key]} onChange={(e) => setForm((p) => ({ ...p, [f.key]: e.target.value }))} />
+              </div>
+            ))}
+          </div>
+
+          <p className="tracker-group">Pipeline</p>
+          <div className="form-grid">
+            {PIPELINE_FIELDS.map((f) => (
               <div className="field" key={f.key}>
                 <label>{f.label}</label>
                 <input type="number" min="0" value={form[f.key]} onChange={(e) => setForm((p) => ({ ...p, [f.key]: e.target.value }))} />

@@ -432,9 +432,11 @@ function LeadDetailView({ lead, employees }) {
                                 </button>
                               </>
                             )}
-                            <button className="btn btn--ghost btn--sm" onClick={() => deleteFollowUp(f.id)}>
-                              <TrashIcon /> Delete
-                            </button>
+                            {isManager && (
+                              <button className="btn btn--ghost btn--sm" onClick={() => deleteFollowUp(f.id)}>
+                                <TrashIcon /> Delete
+                              </button>
+                            )}
                           </div>
                         </li>
                       )
@@ -477,9 +479,11 @@ function LeadDetailView({ lead, employees }) {
                           {m.agenda && <p className="followup-item__notes">{m.agenda}</p>}
                         </div>
                         <div className="followup-item__actions">
-                          <button className="btn btn--ghost btn--sm" onClick={() => deleteMeeting(m.id)}>
-                            <TrashIcon /> Delete
-                          </button>
+                          {isManager && (
+                            <button className="btn btn--ghost btn--sm" onClick={() => deleteMeeting(m.id)}>
+                              <TrashIcon /> Delete
+                            </button>
+                          )}
                         </div>
                       </li>
                     ))}
@@ -522,9 +526,11 @@ function LeadDetailView({ lead, employees }) {
                           <Link to={`/proposals/${p.id}`} className="btn btn--ghost btn--sm">
                             View
                           </Link>
-                          <button className="btn btn--ghost btn--sm" onClick={() => deleteProposal(p.id)}>
-                            <TrashIcon /> Delete
-                          </button>
+                          {isManager && (
+                            <button className="btn btn--ghost btn--sm" onClick={() => deleteProposal(p.id)}>
+                              <TrashIcon /> Delete
+                            </button>
+                          )}
                         </div>
                       </li>
                     ))}

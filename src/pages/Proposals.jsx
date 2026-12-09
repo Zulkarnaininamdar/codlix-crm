@@ -20,6 +20,7 @@ import '../components/common/Button.css'
 import '../components/common/DataTable.css'
 import './Proposals.css'
 import { useConfirm } from '../components/common/ConfirmProvider.jsx'
+import { useAuth } from '../auth/AuthContext.jsx'
 
 const PAGE_SIZE = 8
 
@@ -28,6 +29,9 @@ function amountToNumber(amount) {
 }
 
 function Proposals() {
+  const { user } = useAuth()
+  // Only a sales manager can delete; executives can update records but not remove them.
+  const canDelete = user?.role === 'sales-manager'
   const confirm = useConfirm()
   const { items: proposals, remove } = useCrm('proposals')
 
@@ -114,7 +118,7 @@ function Proposals() {
                 <th>Created By</th>
                 <th>Date</th>
                 <th>Status</th>
-                <th>Action</th>
+                {canDelete && <th>Action</th>}
               </tr>
             </thead>
             <tbody>
@@ -127,11 +131,13 @@ function Proposals() {
                   <td className="data-table__muted">{p.createdBy}</td>
                   <td className="data-table__muted">{p.date}</td>
                   <td><Badge tone={statusTone(p.status)}>{p.status}</Badge></td>
-                  <td>
-                    <button type="button" className="btn btn--ghost btn--sm" onClick={() => deleteProposal(p.id)}>
-                      <TrashIcon /> Delete
-                    </button>
-                  </td>
+                  {canDelete && (
+                    <td>
+                      <button type="button" className="btn btn--ghost btn--sm" onClick={() => deleteProposal(p.id)}>
+                        <TrashIcon /> Delete
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

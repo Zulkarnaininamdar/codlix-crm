@@ -281,18 +281,16 @@ function Leads() {
           </button>
         </div>
 
-        {selected.size > 0 && (
+        {isManager && selected.size > 0 && (
           <div className="data-table__bulk-bar">
             <span>{selected.size} selected</span>
             <div className="data-table__bulk-bar-actions">
               <button className="btn btn--sm btn--ghost" onClick={() => setSelected(new Set())}>
                 Clear
               </button>
-              {isManager && (
-                <button className="btn btn--sm btn--dark" onClick={deleteSelected}>
-                  Delete
-                </button>
-              )}
+              <button className="btn btn--sm btn--dark" onClick={deleteSelected}>
+                Delete
+              </button>
             </div>
           </div>
         )}
@@ -301,14 +299,16 @@ function Leads() {
           <table className="data-table">
             <thead>
               <tr>
-                <th className="data-table__checkbox-col">
-                  <input
-                    type="checkbox"
-                    checked={allPageSelected}
-                    onChange={toggleAllOnPage}
-                    aria-label="Select all rows on this page"
-                  />
-                </th>
+                {isManager && (
+                  <th className="data-table__checkbox-col">
+                    <input
+                      type="checkbox"
+                      checked={allPageSelected}
+                      onChange={toggleAllOnPage}
+                      aria-label="Select all rows on this page"
+                    />
+                  </th>
+                )}
                 {columns.map((col) => (
                   <th
                     key={col.key}
@@ -330,14 +330,16 @@ function Leads() {
             <tbody>
               {pageRows.map((lead) => (
                 <tr key={lead.id} className={selected.has(lead.id) ? 'is-selected' : ''}>
-                  <td>
-                    <input
-                      type="checkbox"
-                      checked={selected.has(lead.id)}
-                      onChange={() => toggleRow(lead.id)}
-                      aria-label={`Select ${lead.company}`}
-                    />
-                  </td>
+                  {isManager && (
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={selected.has(lead.id)}
+                        onChange={() => toggleRow(lead.id)}
+                        aria-label={`Select ${lead.company}`}
+                      />
+                    </td>
+                  )}
                   <td className="leads-company-cell">
                     <p className="data-table__primary">{lead.company}</p>
                     <p className="data-table__secondary">{lead.industry}</p>

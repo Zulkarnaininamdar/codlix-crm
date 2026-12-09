@@ -31,6 +31,7 @@ import '../components/common/Form.css'
 import '../components/common/Badge.css'
 import './Meetings.css'
 import { useConfirm } from '../components/common/ConfirmProvider.jsx'
+import { useAuth } from '../auth/AuthContext.jsx'
 
 const views = [
   { value: 'calendar', label: 'Calendar' },
@@ -93,6 +94,9 @@ function buildCalendarDays(year, month) {
 }
 
 function Meetings() {
+  const { user } = useAuth()
+  // Only a sales manager can delete; executives can update records but not remove them.
+  const canDelete = user?.role === 'sales-manager'
   const confirm = useConfirm()
   const { leads } = useLeads()
   const { items: meetings, create, update, remove } = useCrm('meetings')
@@ -528,9 +532,11 @@ function Meetings() {
                 />
               </div>
               <div className="meeting-detail-actions">
-                <button className="btn btn--ghost" onClick={() => deleteMeeting(selected.id)}>
-                  <TrashIcon /> Delete Meeting
-                </button>
+                {canDelete && (
+                  <button className="btn btn--ghost" onClick={() => deleteMeeting(selected.id)}>
+                    <TrashIcon /> Delete Meeting
+                  </button>
+                )}
                 <button className="btn btn--primary btn--block" onClick={saveOutcome}>Save Outcome</button>
               </div>
             </div>

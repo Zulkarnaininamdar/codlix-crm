@@ -26,6 +26,7 @@ import '../components/common/DataTable.css'
 import '../components/common/Form.css'
 import './FollowUps.css'
 import { useConfirm } from '../components/common/ConfirmProvider.jsx'
+import { useAuth } from '../auth/AuthContext.jsx'
 
 const tabs = [
   { value: 'today', label: "Today's Follow-ups" },
@@ -74,6 +75,9 @@ function rowLabel(f) {
 }
 
 function FollowUps() {
+  const { user } = useAuth()
+  // Only a sales manager can delete; executives can update records but not remove them.
+  const canDelete = user?.role === 'sales-manager'
   const confirm = useConfirm()
   const { leads, employees } = useLeads()
   const { items, create, update, remove } = useCrm('follow-ups')
@@ -243,16 +247,18 @@ function FollowUps() {
                       ) : (
                         <span className="data-table__muted">—</span>
                       )}
-                      <button
-                        type="button"
-                        className="btn btn--ghost btn--sm followups-delete"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          deleteFollowUp(f.id)
-                        }}
-                      >
-                        <TrashIcon /> Delete
-                      </button>
+                      {canDelete && (
+                        <button
+                          type="button"
+                          className="btn btn--ghost btn--sm followups-delete"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            deleteFollowUp(f.id)
+                          }}
+                        >
+                          <TrashIcon /> Delete
+                        </button>
+                      )}
                     </td>
                   </tr>
                 )
@@ -270,7 +276,7 @@ function FollowUps() {
         footer={
           selected && (
             <>
-              <button className="btn btn--ghost" onClick={() => deleteFollowUp(selected.id)}>Delete</button>
+              {canDelete && <button className="btn btn--ghost" onClick={() => deleteFollowUp(selected.id)}>Delete</button>}
               {selected.status !== 'Done' && (
                 <>
                   <button className="btn btn--ghost" onClick={() => reschedule(selected.id)}>Reschedule</button>

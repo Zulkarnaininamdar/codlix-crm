@@ -9,6 +9,7 @@ import { pipelineStages } from '../data/pipeline.js'
 import { useLeads } from '../context/LeadsContext.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useCrm } from '../hooks/useCrm.js'
+import LeadActivity from './LeadActivity.jsx'
 import ConvertToClientDrawer from '../components/crm/ConvertToClientDrawer.jsx'
 import {
   ArrowLeftIcon,
@@ -43,6 +44,7 @@ const tabs = [
   { value: 'meetings', label: 'Meetings' },
   { value: 'proposals', label: 'Proposals' },
   { value: 'notes', label: 'Notes' },
+  { value: 'activity', label: 'Activity' },
 ]
 
 const followupIcons = { Call: PhoneIcon, Email: MailIcon, WhatsApp: WhatsappIcon, Meeting: MeetingsIcon }
@@ -111,6 +113,7 @@ function LeadDetailView({ lead, employees }) {
   const leadProposals = proposalsApi.items.filter((p) => p.leadId === lead.id || (!p.leadId && p.company === lead.company))
   const [noteDraft, setNoteDraft] = useState(lead?.notes ?? '')
   const [noteSaved, setNoteSaved] = useState(false)
+  const [noteSaving, setNoteSaving] = useState(false)
   const [dealDetailsOpen, setDealDetailsOpen] = useState(true)
   const [customFollowupOpen, setCustomFollowupOpen] = useState(false)
   const [customFollowup, setCustomFollowup] = useState(emptyCustomFollowup)
@@ -126,6 +129,16 @@ function LeadDetailView({ lead, employees }) {
   const isLost = status === 'Lost'
   const stageIndex = pipelineStages.indexOf(status)
   const whatsappNumber = (lead.phone ?? '').replace(/[^\d]/g, '')
+
+  async function saveNote() {
+    setNoteSaving(true)
+    try {
+      await updateLead(lead.id, { notes: noteDraft })
+      setNoteSaved(true)
+    } finally {
+      setNoteSaving(false)
+    }
+  }
 
   function changeStage(stage) {
     setPreLostStatus(stage)
@@ -534,10 +547,14 @@ function LeadDetailView({ lead, employees }) {
                 />
                 <div className="lead-details__notes-actions">
                   {noteSaved && <span className="lead-details__notes-saved">Saved</span>}
-                  <button className="btn btn--primary btn--sm" onClick={() => setNoteSaved(true)}>Save Note</button>
+                  <button className="btn btn--primary btn--sm" onClick={saveNote} disabled={noteSaving}>
+                    {noteSaving ? 'Saving…' : 'Save Note'}
+                  </button>
                 </div>
               </div>
             )}
+
+            {tab === 'activity' && <LeadActivity lead={lead} employeeName={employeeName} />}
           </section>
         </div>
 

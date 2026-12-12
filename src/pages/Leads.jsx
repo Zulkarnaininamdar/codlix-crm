@@ -26,6 +26,7 @@ import '../components/common/Button.css'
 import '../components/common/DataTable.css'
 import '../components/common/Form.css'
 import './Leads.css'
+import { useStoredState } from '../hooks/useStoredState.js'
 
 const statuses = ['New', 'Contacted', 'Qualified', 'Meeting', 'Proposal', 'Negotiation', 'Won', 'Lost']
 const sources = ['LinkedIn', 'Cold Email', 'Referral', 'Website', 'WhatsApp', 'Other']
@@ -101,11 +102,14 @@ function Leads() {
   const isManager = user?.role === 'sales-manager'
   const { leads: rows, employees, updateLead, removeLeads } = useLeads()
   const employeeName = (id) => employees.find((e) => e.id === id)?.name ?? id
-  const [search, setSearch] = useState('')
-  const [filters, setFilters] = useState(emptyFilters)
+  // Search, filters, sort and page are remembered per user until cleared by hand, so opening a
+  // lead and coming back (or reloading) keeps the list exactly as it was.
+  const store = user?.employeeId ? `codlix-leads-view:${user.employeeId}` : null
+  const [search, setSearch] = useStoredState(store && `${store}:search`, '')
+  const [filters, setFilters] = useStoredState(store && `${store}:filters`, emptyFilters)
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [sort, setSort] = useState({ key: null, dir: 'asc' })
-  const [page, setPage] = useState(1)
+  const [sort, setSort] = useStoredState(store && `${store}:sort`, { key: null, dir: 'asc' })
+  const [storedPage, setPage] = useStoredState(store && `${store}:page`, 1)
   const [selected, setSelected] = useState(() => new Set())
 
   // A custom range counts once, however many of its From/To ends are set.
@@ -169,6 +173,8 @@ function Leads() {
   }, [rows, search, filters, sort, user])
 
   const totalPages = Math.max(1, Math.ceil(filteredLeads.length / PAGE_SIZE))
+  // The list may have shrunk since the page was remembered.
+  const page = Math.min(Math.max(1, Number(storedPage) || 1), totalPages)
   const pageRows = filteredLeads.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const pageIds = pageRows.map((l) => l.id)
   const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selected.has(id))
@@ -185,6 +191,12 @@ function Leads() {
 
   function changeDatePreset(value) {
     setFilters((prev) => ({ ...prev, date: value, ...(value === 'custom' ? {} : { from: '', to: '' }) }))
+    setPage(1)
+  }
+
+  function clearAll() {
+    setFilters(emptyFilters)
+    setSearch('')
     setPage(1)
   }
 
@@ -279,6 +291,11 @@ function Leads() {
             <FilterIcon /> Filter
             {activeFilterCount > 0 && <span className="leads-filter-count">{activeFilterCount}</span>}
           </button>
+          {(activeFilterCount > 0 || search) && (
+            <button type="button" className="btn btn--ghost" onClick={clearAll}>
+              Clear
+            </button>
+          )}
         </div>
 
         {isManager && selected.size > 0 && (
@@ -400,7 +417,7 @@ function Leads() {
         title="Filter Leads"
         footer={
           <>
-            <button className="btn btn--ghost btn--block" onClick={() => setFilters(emptyFilters)}>
+            <button className="btn btn--ghost btn--block" onClick={() => { setFilters(emptyFilters); setPage(1) }}>
               Clear all
             </button>
             <button className="btn btn--primary btn--block" onClick={() => setDrawerOpen(false)}>

@@ -6,6 +6,36 @@ const DEPLOYED_API = 'https://codlix-backend.onrender.com'
 const isLocal = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname)
 const API_BASE = (import.meta.env.VITE_API_URL || (isLocal ? '' : DEPLOYED_API)).replace(/\/$/, '')
 
+const WAKE_KEY = 'codlix-wake-at'
+const WAKE_RETRY_MS = 3 * 60 * 1000
+
+/** Throws when the server can't be reached (asleep, blocked or offline). */
+export async function pingServer() {
+  const res = await fetch(`${API_BASE}/api/health`, { cache: 'no-store' })
+  if (!res.ok) throw new Error(`Server answered ${res.status}`)
+}
+
+// The host puts the backend to sleep when nobody uses it, and its edge then refuses background
+// requests. A real page visit starts it, and /api/wake sends the browser straight back here.
+export function wakeServer() {
+  try {
+    sessionStorage.setItem(WAKE_KEY, String(Date.now()))
+  } catch {
+    // Storage blocked: waking still works.
+  }
+  window.location.assign(`${API_BASE}/api/wake?to=${encodeURIComponent(window.location.origin)}`)
+}
+
+/** Whether to wake without being asked: deployed site only, online, and not just tried (no redirect loop). */
+export function canAutoWake() {
+  if (isLocal || !navigator.onLine) return false
+  try {
+    return Date.now() - Number(sessionStorage.getItem(WAKE_KEY) || 0) > WAKE_RETRY_MS
+  } catch {
+    return false
+  }
+}
+
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY) ?? sessionStorage.getItem(TOKEN_KEY)
 }

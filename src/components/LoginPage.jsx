@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import logo from '../assets/codlix-logo.png'
 import MoltenMetal from './MoltenMetal.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
+import { canAutoWake, pingServer, wakeServer } from '../api/client.js'
 import './LoginPage.css'
 
 function landingPathFor(role) {
@@ -20,6 +21,27 @@ function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
+  // '' | 'starting' (slow or being woken) | 'down' (unreachable, offer the button)
+  const [server, setServer] = useState('')
+
+  useEffect(() => {
+    let active = true
+    const slow = setTimeout(() => active && setServer('starting'), 4000)
+    pingServer()
+      .then(() => active && setServer(''))
+      .catch(() => {
+        if (!active) return
+        if (canAutoWake()) {
+          setServer('starting')
+          wakeServer()
+        } else setServer('down')
+      })
+      .finally(() => clearTimeout(slow))
+    return () => {
+      active = false
+      clearTimeout(slow)
+    }
+  }, [])
 
   useEffect(() => {
     if (user) navigate(landingPathFor(user.role), { replace: true })
@@ -40,8 +62,10 @@ function LoginPage() {
     setLoading(true)
     const result = await login(username.trim(), password, remember)
     setLoading(false)
+    if (result.ok) setServer('')
     if (!result.ok) {
-      setErrors({ form: result.error })
+      setErrors(result.unreachable ? {} : { form: result.error })
+      if (result.unreachable) setServer('down')
       return
     }
     navigate(landingPathFor(result.user.role))
@@ -153,6 +177,17 @@ function LoginPage() {
           </label>
 
           {errors.form && <span className="login-field__error">{errors.form}</span>}
+
+          {server === 'starting' && (
+            <p className="login-server" role="status">Starting the server. This can take up to a minute…</p>
+          )}
+          {server === 'down' && (
+            <div className="login-server" role="alert">
+              <p>The server is asleep or could not be reached.</p>
+              <button type="button" onClick={wakeServer}>Start server</button>
+              <small>It opens for up to a minute, then brings you back here to sign in.</small>
+            </div>
+          )}
 
           <button type="submit" className="btn-primary" disabled={loading}>
             {loading ? <span className="btn-primary__spinner" /> : 'Sign In'}

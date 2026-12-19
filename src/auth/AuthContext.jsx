@@ -1,7 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { api, ApiError, getToken, setToken } from '../api/client.js'
+import { api, ApiError, getToken, pingServer, setToken } from '../api/client.js'
 
 const AuthContext = createContext(null)
+
+const KEEP_AWAKE_EVERY_MS = 10 * 60 * 1000
+const IDLE_AFTER_MS = 60 * 60 * 1000
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -23,7 +26,10 @@ export function AuthProvider({ children }) {
     }
     api('/auth/me')
       .then(setUser)
-      .catch(() => setToken(null))
+      .catch((err) => {
+        // Only a real "not signed in" ends the session; an unreachable server must not.
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) setToken(null)
+      })
       .finally(() => setAuthLoading(false))
   }, [])
 
@@ -32,6 +38,22 @@ export function AuthProvider({ children }) {
     else setExecutives([])
   }, [user, loadExecutives])
 
+  // The host stops the server after 15 quiet minutes, so keep it up while someone is working here.
+  useEffect(() => {
+    if (!user) return
+    let lastUsed = Date.now()
+    const touch = () => { lastUsed = Date.now() }
+    const events = ['pointerdown', 'keydown', 'scroll']
+    events.forEach((name) => window.addEventListener(name, touch, { passive: true, capture: true }))
+    const timer = setInterval(() => {
+      if (Date.now() - lastUsed < IDLE_AFTER_MS) pingServer().catch(() => {})
+    }, KEEP_AWAKE_EVERY_MS)
+    return () => {
+      clearInterval(timer)
+      events.forEach((name) => window.removeEventListener(name, touch, { capture: true }))
+    }
+  }, [user])
+
   async function login(username, password, remember = false) {
     try {
       const data = await api('/auth/login', { method: 'POST', body: { username, password } })
@@ -39,7 +61,8 @@ export function AuthProvider({ children }) {
       setUser(data.user)
       return { ok: true, user: data.user }
     } catch (err) {
-      return { ok: false, error: err instanceof ApiError ? err.message : 'Could not reach the server.' }
+      if (err instanceof ApiError) return { ok: false, error: err.message }
+      return { ok: false, unreachable: true, error: 'The server is asleep or could not be reached.' }
     }
   }
 
